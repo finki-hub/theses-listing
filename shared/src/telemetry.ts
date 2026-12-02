@@ -20,7 +20,6 @@ const METHODS = new Set([
   'PUT',
 ]);
 const EVENTS = new Set([
-  'catalog_query',
   'query_zero_results',
   'request_completed',
   'request_failed',
@@ -64,12 +63,14 @@ export const sanitizeProperties = (
   if (!EVENTS.has(event)) return null;
   const properties: Record<string, unknown> = {
     ...telemetryMetadata(),
+    $geoip_disable: true,
+    $lib: 'cloudflare-worker',
     $process_person_profile: false,
     route: safeRoute(input.route),
   };
   const numericFields =
     event === 'request_completed'
-      ? ['duration_ms', 'status']
+      ? ['duration_ms', 'result_count', 'status']
       : ['result_count'];
   for (const key of numericFields) {
     const value = input[key];
@@ -84,7 +85,7 @@ export const sanitizeProperties = (
       properties.outcome = input.outcome;
   }
   if (
-    (event === 'catalog_query' || event === 'query_zero_results') &&
+    (event === 'request_completed' || event === 'query_zero_results') &&
     typeof input.cache_hit === 'boolean'
   )
     properties.cache_hit = input.cache_hit;
