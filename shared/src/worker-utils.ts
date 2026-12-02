@@ -125,6 +125,7 @@ export const createRequestAnalyticsMiddleware =
       caughtError = error;
     }
 
+    // CORS preflights are left out of request_completed on purpose.
     if (
       !c.env.POSTHOG_KEY ||
       !c.env.POSTHOG_HOST ||

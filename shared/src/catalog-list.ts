@@ -151,6 +151,8 @@ export const handleCatalogList = async <Item>(
       const staleResponse = await cache.match(staleCacheKey);
 
       if (staleResponse) {
+        c.set('catalog', { cacheHit: true });
+
         return createStaleResponse({
           cachedResponse: staleResponse,
           durationMs: Date.now() - startedAt,
@@ -180,6 +182,8 @@ export const handleCatalogList = async <Item>(
     const staleResponse = await cache.match(staleCacheKey);
 
     if (staleResponse) {
+      c.set('catalog', { cacheHit: true });
+
       return createStaleResponse({
         cachedResponse: staleResponse,
         durationMs: Date.now() - startedAt,
