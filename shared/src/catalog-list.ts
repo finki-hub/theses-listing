@@ -78,35 +78,6 @@ const fetchItemsWithDeadline = async <Item>(
   }
 };
 
-type CatalogQueryOptions<Item> = {
-  readonly c: Context<CatalogWorkerEnv>;
-  readonly cacheHit: boolean;
-  readonly config: CatalogListOptions<Item>;
-  readonly resultCount?: number;
-};
-
-const captureCatalogQuery = <Item>(
-  options: CatalogQueryOptions<Item>,
-): void => {
-  const properties: Record<string, unknown> = {
-    // eslint-disable-next-line camelcase -- PostHog property is snake_case.
-    cache_hit: options.cacheHit,
-    route: options.config.listPath,
-  };
-
-  if (options.resultCount !== undefined) {
-    // eslint-disable-next-line camelcase -- PostHog property is snake_case.
-    properties.result_count = options.resultCount;
-  }
-
-  captureAnalytics({
-    c: options.c,
-    config: options.config.analytics,
-    event: 'catalog_query',
-    properties,
-  });
-};
-
 type StaleResponseOptions = {
   readonly cachedResponse: Response;
   readonly durationMs: number;
@@ -154,7 +125,7 @@ export const handleCatalogList = async <Item>(
   const cachedResponse = await cache.match(options.cacheKey);
 
   if (cachedResponse) {
-    captureCatalogQuery({ c, cacheHit: true, config: options });
+    c.set('catalog', { cacheHit: true });
 
     return new Response(cachedResponse.body, cachedResponse);
   }
@@ -180,6 +151,8 @@ export const handleCatalogList = async <Item>(
       const staleResponse = await cache.match(staleCacheKey);
 
       if (staleResponse) {
+        c.set('catalog', { cacheHit: true });
+
         return createStaleResponse({
           cachedResponse: staleResponse,
           durationMs: Date.now() - startedAt,
@@ -192,12 +165,7 @@ export const handleCatalogList = async <Item>(
       return c.json({ error: options.emptyError }, 502);
     }
 
-    captureCatalogQuery({
-      c,
-      cacheHit: false,
-      config: options,
-      resultCount: items.length,
-    });
+    c.set('catalog', { cacheHit: false, resultCount: items.length });
 
     return createCachedJsonResponse({
       cache,
@@ -214,6 +182,8 @@ export const handleCatalogList = async <Item>(
     const staleResponse = await cache.match(staleCacheKey);
 
     if (staleResponse) {
+      c.set('catalog', { cacheHit: true });
+
       return createStaleResponse({
         cachedResponse: staleResponse,
         durationMs: Date.now() - startedAt,

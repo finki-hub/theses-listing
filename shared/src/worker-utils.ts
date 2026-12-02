@@ -19,6 +19,7 @@ export type CatalogWorkerEnv = {
   Bindings: CatalogBindings;
   Variables: {
     auth: AuthManager;
+    catalog?: { cacheHit: boolean; resultCount?: number };
   };
 };
 
@@ -124,7 +125,12 @@ export const createRequestAnalyticsMiddleware =
       caughtError = error;
     }
 
-    if (!c.env.POSTHOG_KEY || !c.env.POSTHOG_HOST) {
+    // CORS preflights are left out of request_completed on purpose.
+    if (
+      !c.env.POSTHOG_KEY ||
+      !c.env.POSTHOG_HOST ||
+      c.req.method === 'OPTIONS'
+    ) {
       if (caughtError instanceof Error) throw caughtError;
       if (caughtError !== undefined) {
         throw new Error('Non-error thrown by request handler', {
@@ -136,6 +142,7 @@ export const createRequestAnalyticsMiddleware =
     }
 
     const status = caughtError === undefined ? c.res.status : 500;
+    const catalog = c.get('catalog');
 
     captureAnalytics({
       c,
@@ -143,9 +150,13 @@ export const createRequestAnalyticsMiddleware =
       event: 'request_completed',
       properties: {
         // eslint-disable-next-line camelcase -- PostHog property is snake_case.
+        cache_hit: catalog?.cacheHit,
+        // eslint-disable-next-line camelcase -- PostHog property is snake_case.
         duration_ms: Date.now() - start,
         method: c.req.method,
         outcome: getOutcome(status),
+        // eslint-disable-next-line camelcase -- PostHog property is snake_case.
+        result_count: catalog?.resultCount,
         route: matchTelemetryRoute(c.req.path, routes),
         status,
       },

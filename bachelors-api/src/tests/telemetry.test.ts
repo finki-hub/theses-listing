@@ -194,7 +194,7 @@ it.each(['diplomas', 'masters'])(
 it('drops arbitrary properties, event names, dynamic routes and revision overrides', () => {
   expect(sanitizeProperties('$exception', { value: PRIVATE })).toBeNull();
   expect(
-    sanitizeProperties('catalog_query', {
+    sanitizeProperties('request_completed', {
       analytics_schema_version: 99,
       build_revision: 'b'.repeat(40),
       cache_hit: true,
@@ -203,6 +203,8 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
       route: `/diplomas/${PRIVATE}`,
     }),
   ).toMatchObject({
+    $geoip_disable: true,
+    $lib: 'cloudflare-worker',
     $process_person_profile: false,
     analytics_schema_version: 2,
     cache_hit: true,
@@ -210,6 +212,64 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
     route: 'unmatched',
   });
   expect(
-    JSON.stringify(sanitizeProperties('catalog_query', { query: PRIVATE })),
+    JSON.stringify(sanitizeProperties('request_completed', { query: PRIVATE })),
   ).not.toContain(PRIVATE);
+  expect(sanitizeProperties('catalog_query', { cache_hit: true })).toBeNull();
+});
+
+it('folds catalog cache details into request_completed and skips OPTIONS', async () => {
+  const requests: string[] = [];
+  const tasks: Array<Promise<unknown>> = [];
+  vi.stubGlobal('fetch', (_url: unknown, options: { body: string }) => {
+    requests.push(options.body);
+    return Promise.resolve(Response.json({ status: 1 }));
+  });
+  vi.stubGlobal('caches', {
+    default: {
+      match: () => Promise.resolve(undefined),
+      put: () => Promise.resolve(),
+    },
+  });
+  const app = createCatalogApp({
+    analytics: { distinctId: 'diplomas-api-worker', service: 'diplomas-api' },
+    cacheKey: 'https://example.test/diplomas',
+    corsExposeHeaders: [],
+    emptyError: 'No items',
+    fetchItems: () => Promise.resolve([{ title: 'a' }, { title: 'b' }]),
+    listPath: '/diplomas',
+    staleTtlSeconds: 60,
+    timeoutMs: 50,
+    ttlSeconds: 60,
+  });
+  const ctx = {
+    passThroughOnException: () => {},
+    props: {},
+    waitUntil: (task: Promise<unknown>) => {
+      tasks.push(task);
+    },
+  };
+  await app.request('https://example.test/diplomas', undefined, ENV, ctx);
+  await app.request(
+    'https://example.test/diplomas',
+    { headers: { origin: 'https://a.test' }, method: 'OPTIONS' },
+    ENV,
+    ctx,
+  );
+  await Promise.all(tasks);
+  const events = requests.map(
+    (body) =>
+      JSON.parse(body) as {
+        event: string;
+        properties: Record<string, unknown>;
+      },
+  );
+  expect(events.map((event) => event.event)).toEqual(['request_completed']);
+  expect(events[0]?.properties).toMatchObject({
+    $geoip_disable: true,
+    $lib: 'cloudflare-worker',
+    cache_hit: false,
+    result_count: 2,
+    route: '/diplomas',
+    service: 'diplomas-api',
+  });
 });
