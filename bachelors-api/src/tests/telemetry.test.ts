@@ -15,6 +15,12 @@ vi.mock('theses-listing-shared/src/build-revision.generated.js', () => ({
 const PRIVATE = 'Private Student Thesis Advisor 123456';
 const EXCEPTION = '$exception';
 const DIPLOMAS_URL = 'https://example.test/diplomas';
+const BROWSER = {
+  headers: {
+    'user-agent':
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  },
+};
 const ENV = {
   CAS_PASSWORD: 'fake',
   CAS_USERNAME: 'fake',
@@ -212,7 +218,7 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
     $lib: 'cloudflare-worker',
     $process_person_profile: false,
     analytics_schema_version: 2,
-    build_revision: 'a'.repeat(40),
+    app_revision: 'a'.repeat(40),
     category: 'handler_error',
     route: 'unmatched',
   });
@@ -228,7 +234,7 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
   expect(
     sanitizeProperties('request_completed', {
       analytics_schema_version: 99,
-      build_revision: 'b'.repeat(40),
+      app_revision: 'b'.repeat(40),
       cache_hit: true,
       query: PRIVATE,
       result_count: 3,
@@ -280,7 +286,7 @@ it('folds catalog cache details into request_completed and skips OPTIONS', async
       tasks.push(task);
     },
   };
-  await app.request(DIPLOMAS_URL, undefined, ENV, ctx);
+  await app.request(DIPLOMAS_URL, BROWSER, ENV, ctx);
   await app.request(
     DIPLOMAS_URL,
     { headers: { origin: 'https://a.test' }, method: 'OPTIONS' },
@@ -300,6 +306,7 @@ it('folds catalog cache details into request_completed and skips OPTIONS', async
     $geoip_disable: true,
     $lib: 'cloudflare-worker',
     cache_hit: false,
+    client_kind: 'browser',
     result_count: 2,
     route: '/diplomas',
     service: 'diplomas-api',
@@ -336,7 +343,7 @@ const captureUpstreamFailure = async (
     timeoutMs: 50,
     ttlSeconds: 60,
   });
-  const response = await app.request(DIPLOMAS_URL, undefined, ENV, {
+  const response = await app.request(DIPLOMAS_URL, BROWSER, ENV, {
     passThroughOnException: () => {},
     props: {},
     waitUntil: (task: Promise<unknown>) => {

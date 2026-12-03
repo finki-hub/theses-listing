@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 
 import { AuthManager } from './auth.js';
+import { classifyClient, shouldCaptureRequest } from './client-kind.js';
 import {
   type FailureCategory,
   matchTelemetryRoute,
@@ -101,7 +102,11 @@ export const captureAnalytics = (options: AnalyticsEventOptions): void => {
   const { c, config, event, properties } = options;
 
   if (!c.env.POSTHOG_KEY || !c.env.POSTHOG_HOST) return;
-  const sanitized = sanitizeProperties(event, properties);
+  const sanitized = sanitizeProperties(event, {
+    ...properties,
+    // eslint-disable-next-line camelcase -- PostHog property is snake_case.
+    client_kind: classifyClient(c.req.header('user-agent')),
+  });
   if (!sanitized) return;
 
   c.executionCtx.waitUntil(
@@ -152,11 +157,16 @@ export const createRequestAnalyticsMiddleware =
       caughtError = error;
     }
 
-    // CORS preflights are left out of request_completed on purpose.
+    const status = caughtError === undefined ? c.res.status : 500;
+
     if (
       !c.env.POSTHOG_KEY ||
       !c.env.POSTHOG_HOST ||
-      c.req.method === 'OPTIONS'
+      !shouldCaptureRequest(
+        c.req.method,
+        status,
+        classifyClient(c.req.header('user-agent')),
+      )
     ) {
       if (caughtError instanceof Error) throw caughtError;
       if (caughtError !== undefined) {
@@ -168,7 +178,6 @@ export const createRequestAnalyticsMiddleware =
       return;
     }
 
-    const status = caughtError === undefined ? c.res.status : 500;
     const catalog = c.get('catalog');
 
     captureAnalytics({

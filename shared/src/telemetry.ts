@@ -1,5 +1,6 @@
 /* eslint-disable camelcase -- PostHog wire contract. */
 import { BUILD_REVISION } from './build-revision.generated.js';
+import { CLIENT_KINDS } from './client-kind.js';
 
 const REVISION = /^[a-f0-9]{40}$/u;
 const OUTCOMES = new Set(['client_error', 'ok', 'server_error']);
@@ -32,6 +33,7 @@ const FAILURE_CATEGORY_VALUES = [
 ] as const;
 export type FailureCategory = (typeof FAILURE_CATEGORY_VALUES)[number];
 const FAILURE_CATEGORIES = new Set<string>(FAILURE_CATEGORY_VALUES);
+const CLIENT_KIND_VALUES = new Set<string>(CLIENT_KINDS);
 const FALLBACK_REASONS = new Set([
   'empty_result',
   'upstream_auth',
@@ -44,7 +46,7 @@ export const telemetryMetadata = () => ({
   analytics_schema_version: 2,
   ...(BUILD_REVISION?.length === 40 &&
     REVISION.test(BUILD_REVISION) && {
-      build_revision: BUILD_REVISION,
+      app_revision: BUILD_REVISION,
     }),
 });
 
@@ -105,6 +107,11 @@ export const sanitizeProperties = (
     $process_person_profile: false,
     route: safeRoute(input.route),
   };
+  if (
+    (event === 'request_completed' || event === '$exception') &&
+    allowedString(input.client_kind, CLIENT_KIND_VALUES) !== undefined
+  )
+    properties.client_kind = input.client_kind;
   const numericFields =
     event === 'request_completed'
       ? ['duration_ms', 'result_count', 'status']
