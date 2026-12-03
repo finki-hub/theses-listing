@@ -308,12 +308,23 @@ const startPostHog = (posthog: PostHog, key: string) => {
   }
 };
 
+// Bundled because external scripts are never loaded. A failure here only
+// loses web vitals, not the rest of the telemetry.
+const loadWebVitals = async () => {
+  try {
+    await import('posthog-js/dist/web-vitals');
+  } catch {
+    // Web vitals are optional.
+  }
+};
+
 const loadPostHog = async (key: string) => {
   try {
     const [{ posthog }] = await Promise.all([
       import('posthog-js'),
-      // Bundled because external scripts are never loaded.
-      import('posthog-js/dist/web-vitals'),
+      // Bundled because external scripts are never loaded. A failure here
+      // only loses web vitals, not the rest of the telemetry.
+      import('posthog-js/dist/web-vitals').catch(() => {}),
     ]);
     startPostHog(posthog, key);
   } catch {

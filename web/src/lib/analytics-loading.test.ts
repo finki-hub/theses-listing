@@ -24,6 +24,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.resetModules();
+  vi.doUnmock('posthog-js/dist/web-vitals');
   posthog.capture.mockReset();
   posthog.init.mockReset();
   webVitals.loaded.mockReset();
@@ -101,4 +102,21 @@ it.each([
   await initAnalytics();
 
   expect(posthog.init.mock.calls[0]?.[1]).toMatchObject({ api_host: expected });
+});
+
+it('keeps the rest of the telemetry when the web vitals chunk fails', async () => {
+  vi.stubEnv('VITE_POSTHOG_KEY', 'phc_fake_test_key');
+  vi.doMock('posthog-js/dist/web-vitals', () => {
+    throw new Error('chunk blocked');
+  });
+  const { initAnalytics } = await import('./analytics');
+
+  await initAnalytics();
+
+  expect(posthog.init).toHaveBeenCalledTimes(1);
+  expect(posthog.capture).toHaveBeenCalledWith(
+    'service_visit',
+    {},
+    expect.anything(),
+  );
 });
