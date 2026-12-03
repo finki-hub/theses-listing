@@ -24,12 +24,14 @@ const EVENTS = new Set([
   'query_zero_results',
   'request_completed',
 ]);
-const FAILURE_CATEGORIES = new Set([
+const FAILURE_CATEGORY_VALUES = [
   'handler_error',
   'upstream_auth',
   'upstream_response',
   'upstream_timeout',
-]);
+] as const;
+export type FailureCategory = (typeof FAILURE_CATEGORY_VALUES)[number];
+const FAILURE_CATEGORIES = new Set<string>(FAILURE_CATEGORY_VALUES);
 const FALLBACK_REASONS = new Set([
   'empty_result',
   'upstream_auth',

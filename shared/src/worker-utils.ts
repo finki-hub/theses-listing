@@ -1,7 +1,11 @@
 import type { Context, MiddlewareHandler } from 'hono';
 
 import { AuthManager } from './auth.js';
-import { matchTelemetryRoute, sanitizeProperties } from './telemetry.js';
+import {
+  type FailureCategory,
+  matchTelemetryRoute,
+  sanitizeProperties,
+} from './telemetry.js';
 
 export type AnalyticsConfig = {
   readonly distinctId: string;
@@ -121,7 +125,7 @@ export const captureAnalytics = (options: AnalyticsEventOptions): void => {
 
 export const captureFailure = (options: {
   readonly c: Context<CatalogWorkerEnv>;
-  readonly category: string;
+  readonly category: FailureCategory;
   readonly config: AnalyticsConfig;
   readonly route: string;
 }): void => {
