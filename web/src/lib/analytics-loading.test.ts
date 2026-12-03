@@ -1,3 +1,4 @@
+/* eslint-disable camelcase -- PostHog option names are snake_case. */
 import { afterEach, expect, it, vi } from 'vitest';
 
 const posthog = vi.hoisted(() => ({
@@ -12,6 +13,8 @@ const posthog = vi.hoisted(() => ({
   init: vi.fn(),
 }));
 
+const webVitals = vi.hoisted(() => ({ loaded: vi.fn() }));
+
 vi.mock('posthog-js', () => ({ posthog }));
 
 // 2026-01-01T00:00:00.000Z
@@ -23,6 +26,7 @@ afterEach(() => {
   vi.resetModules();
   posthog.capture.mockReset();
   posthog.init.mockReset();
+  webVitals.loaded.mockReset();
 });
 
 it('queues events captured before the lazily loaded SDK is ready', async () => {
@@ -62,4 +66,39 @@ it('loads nothing and queues nothing without a key', async () => {
 
   expect(posthog.init).not.toHaveBeenCalled();
   expect(posthog.capture).not.toHaveBeenCalled();
+});
+
+it('bundles the web vitals extension and enables only core vitals', async () => {
+  vi.stubEnv('VITE_POSTHOG_KEY', 'phc_fake_test_key');
+  vi.doMock('posthog-js/dist/web-vitals', () => {
+    webVitals.loaded();
+    return {};
+  });
+  const { initAnalytics } = await import('./analytics');
+
+  await initAnalytics();
+
+  expect(webVitals.loaded).toHaveBeenCalledTimes(1);
+  expect(posthog.init.mock.calls[0]?.[1]).toMatchObject({
+    capture_performance: {
+      network_timing: false,
+      web_vitals: true,
+      web_vitals_attribution: false,
+    },
+    disable_external_dependency_loading: true,
+  });
+});
+
+it.each([
+  ['', 'https://eu.i.posthog.com'],
+  [' '.repeat(3), 'https://eu.i.posthog.com'],
+  [' https://ph.example.test ', 'https://ph.example.test'],
+])('resolves the host %j to %s', async (configured, expected) => {
+  vi.stubEnv('VITE_POSTHOG_KEY', 'phc_fake_test_key');
+  vi.stubEnv('VITE_POSTHOG_HOST', configured);
+  const { initAnalytics } = await import('./analytics');
+
+  await initAnalytics();
+
+  expect(posthog.init.mock.calls[0]?.[1]).toMatchObject({ api_host: expected });
 });

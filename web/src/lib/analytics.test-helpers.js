@@ -49,9 +49,11 @@ export const stubAnalyticsEnvironment = (requests) => {
     return Promise.resolve(Response.json({ status: 1 }));
   });
   const globals = {
+    addEventListener: window.addEventListener,
     document,
     location,
     navigator,
+    removeEventListener: window.removeEventListener,
     window,
   };
   for (const [key, value] of Object.entries(globals)) {
