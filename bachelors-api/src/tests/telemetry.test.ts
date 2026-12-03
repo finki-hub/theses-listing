@@ -255,64 +255,6 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
   expect(sanitizeProperties('catalog_query', { cache_hit: true })).toBeNull();
 });
 
-it('folds catalog cache details into request_completed and skips OPTIONS', async () => {
-  const requests: string[] = [];
-  const tasks: Array<Promise<unknown>> = [];
-  vi.stubGlobal('fetch', (_url: unknown, options: { body: string }) => {
-    requests.push(options.body);
-    return Promise.resolve(Response.json({ status: 1 }));
-  });
-  vi.stubGlobal('caches', {
-    default: {
-      match: () => Promise.resolve(undefined),
-      put: () => Promise.resolve(),
-    },
-  });
-  const app = createCatalogApp({
-    analytics: { distinctId: 'diplomas-api-worker', service: 'diplomas-api' },
-    cacheKey: DIPLOMAS_URL,
-    corsExposeHeaders: [],
-    emptyError: 'No items',
-    fetchItems: () => Promise.resolve([{ title: 'a' }, { title: 'b' }]),
-    listPath: '/diplomas',
-    staleTtlSeconds: 60,
-    timeoutMs: 50,
-    ttlSeconds: 60,
-  });
-  const ctx = {
-    passThroughOnException: () => {},
-    props: {},
-    waitUntil: (task: Promise<unknown>) => {
-      tasks.push(task);
-    },
-  };
-  await app.request(DIPLOMAS_URL, BROWSER, ENV, ctx);
-  await app.request(
-    DIPLOMAS_URL,
-    { headers: { origin: 'https://a.test' }, method: 'OPTIONS' },
-    ENV,
-    ctx,
-  );
-  await Promise.all(tasks);
-  const events = requests.map(
-    (body) =>
-      JSON.parse(body) as {
-        event: string;
-        properties: Record<string, unknown>;
-      },
-  );
-  expect(events.map((event) => event.event)).toEqual(['request_completed']);
-  expect(events[0]?.properties).toMatchObject({
-    $geoip_disable: true,
-    $lib: 'cloudflare-worker',
-    cache_hit: false,
-    client_kind: 'browser',
-    result_count: 2,
-    route: '/diplomas',
-    service: 'diplomas-api',
-  });
-});
-
 const captureUpstreamFailure = async (
   fetchItems: () => Promise<readonly unknown[]>,
   stale?: Response,

@@ -179,6 +179,24 @@ const createRecordingApp = (fetchItems: () => Promise<readonly unknown[]>) => {
   return { events, requests, send };
 };
 
+it('folds catalog cache details into request_completed and skips OPTIONS', async () => {
+  const { events, send } = createRecordingApp(() =>
+    Promise.resolve([{ title: 'a' }, { title: 'b' }]),
+  );
+  await send(CHROME);
+  await send(CHROME, 'OPTIONS');
+  expect(events().map((event) => event.event)).toEqual(['request_completed']);
+  expect(events()[0]?.properties).toMatchObject({
+    $geoip_disable: true,
+    $lib: 'cloudflare-worker',
+    cache_hit: false,
+    client_kind: 'browser',
+    result_count: 2,
+    route: '/diplomas',
+    service: 'diplomas-api',
+  });
+});
+
 it('skips successful monitor, missing User-Agent and HEAD requests', async () => {
   const { events, requests, send } = createRecordingApp(() =>
     Promise.resolve([{ title: 'a' }]),
