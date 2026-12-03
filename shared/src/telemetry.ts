@@ -20,9 +20,24 @@ const METHODS = new Set([
   'PUT',
 ]);
 const EVENTS = new Set([
+  '$exception',
   'query_zero_results',
   'request_completed',
-  'request_failed',
+]);
+const FAILURE_CATEGORY_VALUES = [
+  'handler_error',
+  'upstream_auth',
+  'upstream_response',
+  'upstream_timeout',
+] as const;
+export type FailureCategory = (typeof FAILURE_CATEGORY_VALUES)[number];
+const FAILURE_CATEGORIES = new Set<string>(FAILURE_CATEGORY_VALUES);
+const FALLBACK_REASONS = new Set([
+  'empty_result',
+  'upstream_auth',
+  'upstream_failure',
+  'upstream_response',
+  'upstream_timeout',
 ]);
 
 export const telemetryMetadata = () => ({
@@ -56,6 +71,28 @@ export const matchTelemetryRoute = (
 export const safeMethod = (method: string): string =>
   METHODS.has(method) ? method : 'OTHER';
 
+const allowedString = (value: unknown, allowed: ReadonlySet<string>) =>
+  typeof value === 'string' && allowed.has(value) ? value : undefined;
+
+const requestCompletedProperties = (input: Record<string, unknown>) => ({
+  ...(allowedString(input.fallback_reason, FALLBACK_REASONS) !== undefined && {
+    fallback_reason: input.fallback_reason,
+  }),
+  method: safeMethod(typeof input.method === 'string' ? input.method : 'OTHER'),
+  ...(allowedString(input.outcome, OUTCOMES) !== undefined && {
+    outcome: input.outcome,
+  }),
+  ...(input.stale === true && { stale: true }),
+});
+
+const exceptionProperties = (input: Record<string, unknown>) => {
+  const category =
+    allowedString(input.category, FAILURE_CATEGORIES) ?? 'handler_error';
+
+  // Error Tracking groups issues by the fingerprint the worker adds.
+  return { $exception_list: [{ type: category, value: category }], category };
+};
+
 export const sanitizeProperties = (
   event: string,
   input: Record<string, unknown>,
@@ -77,18 +114,14 @@ export const sanitizeProperties = (
     if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0)
       properties[key] = value;
   }
-  if (event === 'request_completed') {
-    properties.method = safeMethod(
-      typeof input.method === 'string' ? input.method : 'OTHER',
-    );
-    if (typeof input.outcome === 'string' && OUTCOMES.has(input.outcome))
-      properties.outcome = input.outcome;
-  }
+  if (event === 'request_completed')
+    Object.assign(properties, requestCompletedProperties(input));
   if (
     (event === 'request_completed' || event === 'query_zero_results') &&
     typeof input.cache_hit === 'boolean'
   )
     properties.cache_hit = input.cache_hit;
-  if (event === 'request_failed') properties.category = 'handler_error';
+  if (event === '$exception')
+    Object.assign(properties, exceptionProperties(input));
   return properties;
 };

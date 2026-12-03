@@ -5,6 +5,8 @@ import { BUILD_REVISION } from './build-revision.generated';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u;
 const REVISION = /^[a-f0-9]{40}$/u;
+const LIB = /^[a-z][a-z-]{0,31}$/u;
+const LIB_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[\w.]{1,32})?$/u;
 const EVENTS = new Set([
   'catalog_load_result',
   'catalog_search',
@@ -149,6 +151,8 @@ export const sanitizeAnalytics = (
   if (!dimensions) return null;
   const properties: Record<string, unknown> = {
     ...dimensions,
+    // Keep PostHog from resolving the sender IP to city, postcode or coordinates.
+    $geoip_disable: true,
     $process_person_profile: false,
     analytics_schema_version: 2,
     service: 'theses-listing',
@@ -164,6 +168,14 @@ export const sanitizeAnalytics = (
   ]) {
     const value: unknown = input[key];
     if (typeof value === 'string' && UUID.test(value)) properties[key] = value;
+  }
+  for (const [key, pattern] of [
+    ['$lib', LIB],
+    ['$lib_version', LIB_VERSION],
+  ] as const) {
+    const value: unknown = input[key];
+    if (typeof value === 'string' && pattern.test(value))
+      properties[key] = value;
   }
   return {
     event: event.event,
@@ -181,19 +193,30 @@ export const sanitizeAnalytics = (
 // posthog-js is about half of the bundle, so it is loaded in its own chunk
 // after the app starts. Events captured before it arrives are queued.
 const MAX_PENDING_EVENTS = 50;
-const pendingEvents: Array<[string, Record<string, unknown>]> = [];
-const sdk: { client: null | PostHog; loading: null | Promise<void> } = {
+type QueuedEvent = [
+  event: string,
+  properties: Record<string, unknown>,
+  timestamp?: Date,
+];
+
+// Queued events keep the time they happened, not the time the SDK arrived.
+const pendingEvents: QueuedEvent[] = [];
+const sdk: {
+  client: null | PostHog;
+  loading: null | Promise<void>;
+  visitedAt: Date | undefined;
+} = {
   client: null,
   loading: null,
+  visitedAt: undefined,
 };
 
 const captureSafely = (
   posthog: PostHog,
-  event: string,
-  properties: Record<string, unknown>,
+  [event, properties, timestamp]: QueuedEvent,
 ) => {
   try {
-    posthog.capture(event, properties);
+    posthog.capture(event, properties, timestamp ? { timestamp } : undefined);
   } catch {
     // Telemetry is best-effort and must never affect app behavior.
   }
@@ -228,9 +251,10 @@ const startPostHog = (posthog: PostHog, key: string) => {
     save_referrer: false,
   });
   sdk.client = posthog;
-  captureSafely(posthog, 'service_visit', {});
-  for (const [event, properties] of pendingEvents.splice(0)) {
-    captureSafely(posthog, event, properties);
+  // The visit started when analytics was initialized, before any queued event.
+  captureSafely(posthog, ['service_visit', {}, sdk.visitedAt]);
+  for (const queued of pendingEvents.splice(0)) {
+    captureSafely(posthog, queued);
   }
 };
 
@@ -248,7 +272,11 @@ export const initAnalytics = (): Promise<void> => {
   const key = import.meta.env.VITE_POSTHOG_KEY?.trim();
   if (!key) return Promise.resolve();
 
-  sdk.loading ??= loadPostHog(key);
+  if (!sdk.loading) {
+    // eslint-disable-next-line unicorn/prefer-temporal -- PostHog requires a Date timestamp.
+    sdk.visitedAt = new Date();
+    sdk.loading = loadPostHog(key);
+  }
   return sdk.loading;
 };
 
@@ -258,8 +286,9 @@ export const captureAnalytics = (
 ) => {
   if (!import.meta.env.VITE_POSTHOG_KEY?.trim()) return;
   if (sdk.client) {
-    captureSafely(sdk.client, event, properties);
+    captureSafely(sdk.client, [event, properties]);
   } else if (pendingEvents.length < MAX_PENDING_EVENTS) {
-    pendingEvents.push([event, properties]);
+    // eslint-disable-next-line unicorn/prefer-temporal -- PostHog requires a Date timestamp.
+    pendingEvents.push([event, properties, new Date()]);
   }
 };

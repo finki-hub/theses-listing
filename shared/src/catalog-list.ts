@@ -1,11 +1,11 @@
 import type { Context } from 'hono';
 
-import type { AuthManager } from './auth.js';
-
+import { type AuthManager, casAuthErrorMessage } from './auth.js';
 import { telemetryMetadata } from './telemetry.js';
 import {
   type AnalyticsConfig,
   captureAnalytics,
+  captureFailure,
   type CatalogWorkerEnv,
   createCachedJsonResponse,
 } from './worker-utils.js';
@@ -112,6 +112,8 @@ const createStaleResponse = (options: StaleResponseOptions): Response => {
 
 const getErrorReason = (error: unknown): string => {
   if (error instanceof CatalogUpstreamTimeoutError) return 'upstream_timeout';
+  if (error instanceof Error && error.message === casAuthErrorMessage)
+    return 'upstream_auth';
   return error instanceof CatalogUpstreamResponseError
     ? 'upstream_response'
     : 'upstream_failure';
@@ -151,7 +153,11 @@ export const handleCatalogList = async <Item>(
       const staleResponse = await cache.match(staleCacheKey);
 
       if (staleResponse) {
-        c.set('catalog', { cacheHit: true });
+        c.set('catalog', {
+          cacheHit: true,
+          fallbackReason: 'empty_result',
+          stale: true,
+        });
 
         return createStaleResponse({
           cachedResponse: staleResponse,
@@ -182,18 +188,26 @@ export const handleCatalogList = async <Item>(
     const staleResponse = await cache.match(staleCacheKey);
 
     if (staleResponse) {
-      c.set('catalog', { cacheHit: true });
+      const reason = getErrorReason(error);
+
+      c.set('catalog', { cacheHit: true, fallbackReason: reason, stale: true });
 
       return createStaleResponse({
         cachedResponse: staleResponse,
         durationMs: Date.now() - startedAt,
-        reason: getErrorReason(error),
+        reason,
         route: options.listPath,
         service: options.analytics.service,
       });
     }
 
     if (error instanceof CatalogUpstreamTimeoutError) {
+      captureFailure({
+        c,
+        category: 'upstream_timeout',
+        config: options.analytics,
+        route: options.listPath,
+      });
       console.error(
         JSON.stringify({
           ...telemetryMetadata(),
@@ -210,6 +224,12 @@ export const handleCatalogList = async <Item>(
     }
 
     if (error instanceof CatalogUpstreamResponseError) {
+      captureFailure({
+        c,
+        category: 'upstream_response',
+        config: options.analytics,
+        route: options.listPath,
+      });
       console.error(
         JSON.stringify({
           ...telemetryMetadata(),

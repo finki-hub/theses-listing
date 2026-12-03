@@ -11,7 +11,7 @@ import {
   telemetryMetadata,
 } from './telemetry.js';
 import {
-  captureAnalytics,
+  captureFailure,
   type CatalogWorkerEnv,
   createAuthMiddleware,
   createAuthResolver,
@@ -65,13 +65,15 @@ export const createCatalogApp = <Item>(
 
   const app = new Hono<CatalogWorkerEnv>()
     .onError((err, c) => {
-      captureAnalytics({
+      const isAuthError = err.message === casAuthErrorMessage;
+
+      captureFailure({
         c,
+        category: isAuthError ? 'upstream_auth' : 'handler_error',
         config: options.analytics,
-        event: 'request_failed',
-        properties: { route: matchTelemetryRoute(c.req.path, routes) },
+        route: matchTelemetryRoute(c.req.path, routes),
       });
-      if (err.message === casAuthErrorMessage) {
+      if (isAuthError) {
         return c.json({ error: 'CAS authentication failed' }, 401);
       }
 
@@ -112,6 +114,13 @@ export const createCatalogApp = <Item>(
         const fileResponse = await download.fetchFile(c.get('auth'), id);
 
         if (!fileResponse.ok) {
+          captureFailure({
+            c,
+            category: 'upstream_response',
+            config: options.analytics,
+            route: download.path,
+          });
+
           return c.json(
             { error: `Upstream error: ${fileResponse.status}` },
             502,
