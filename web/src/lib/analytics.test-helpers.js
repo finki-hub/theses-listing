@@ -5,6 +5,7 @@ import { expect, vi } from 'vitest';
 
 const SENTINEL = 'Private Student Thesis Advisor 123456';
 const ATTEMPT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const LIB_VERSION = /^\d+\.\d+\.\d+/u;
 
 export const stubAnalyticsEnvironment = (requests) => {
   vi.useFakeTimers();
@@ -306,12 +307,15 @@ export const assertAllowlistedAnalytics = ({
   );
   for (const event of receivedEvents) {
     expect(event.properties).toMatchObject({
+      $geoip_disable: true,
+      $lib: 'web',
       $process_person_profile: false,
       analytics_schema_version: 2,
       service: 'theses-listing',
       token: 'phc_fake_test_key',
     });
     expect(event.properties.build_revision).toBe('a'.repeat(40));
+    expect(event.properties.$lib_version).toMatch(LIB_VERSION);
     // Payload-only guarantee: the receiver still observes the network IP.
     expect(event.properties).not.toHaveProperty('$ip');
     expect(new Set(Object.keys(event))).toEqual(
@@ -321,6 +325,9 @@ export const assertAllowlistedAnalytics = ({
       Object.keys(event.properties).every((key) =>
         [
           '$device_id',
+          '$geoip_disable',
+          '$lib',
+          '$lib_version',
           '$process_person_profile',
           '$session_id',
           '$window_id',

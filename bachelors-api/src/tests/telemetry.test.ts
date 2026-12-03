@@ -1,5 +1,10 @@
 /* eslint-disable camelcase -- Assert the PostHog protocol. */
+import { casAuthErrorMessage } from 'theses-listing-shared/src/auth.js';
 import { createCatalogApp } from 'theses-listing-shared/src/catalog-app.js';
+import {
+  CatalogUpstreamResponseError,
+  CatalogUpstreamTimeoutError,
+} from 'theses-listing-shared/src/catalog-list.js';
 import { sanitizeProperties } from 'theses-listing-shared/src/telemetry.js';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -8,6 +13,8 @@ vi.mock('theses-listing-shared/src/build-revision.generated.js', () => ({
 }));
 
 const PRIVATE = 'Private Student Thesis Advisor 123456';
+const EXCEPTION = '$exception';
+const DIPLOMAS_URL = 'https://example.test/diplomas';
 const ENV = {
   CAS_PASSWORD: 'fake',
   CAS_USERNAME: 'fake',
@@ -104,9 +111,15 @@ it.each(['diplomas', 'masters'])(
     expect(events.map((event) => event.properties.route)).toContain(
       'unmatched',
     );
-    expect(
-      events.filter((event) => event.event === 'request_failed'),
-    ).toHaveLength(1);
+    const failures = events.filter((event) => event.event === EXCEPTION);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]?.properties).toMatchObject({
+      $exception_fingerprint: `${service}-api:/${service}/download/:id:handler_error`,
+      $exception_list: [{ type: 'handler_error', value: 'handler_error' }],
+      $geoip_disable: true,
+      $process_person_profile: false,
+      category: 'handler_error',
+    });
     expect(errors).toHaveBeenCalledOnce();
     const beforeMissingKey = requests.length;
     const withoutAnalytics = await app.request(
@@ -175,9 +188,7 @@ it.each(['diplomas', 'masters'])(
           properties: { duration_ms: number; status: number };
         },
     );
-    expect(
-      events.filter((event) => event.event === 'request_failed'),
-    ).toHaveLength(1);
+    expect(events.filter((event) => event.event === EXCEPTION)).toHaveLength(1);
     const completed = events.filter(
       (event) => event.event === 'request_completed',
     );
@@ -192,7 +203,28 @@ it.each(['diplomas', 'masters'])(
 );
 
 it('drops arbitrary properties, event names, dynamic routes and revision overrides', () => {
-  expect(sanitizeProperties('$exception', { value: PRIVATE })).toBeNull();
+  expect(sanitizeProperties('request_failed', {})).toBeNull();
+  expect(
+    sanitizeProperties(EXCEPTION, { category: PRIVATE, value: PRIVATE }),
+  ).toEqual({
+    $exception_list: [{ type: 'handler_error', value: 'handler_error' }],
+    $geoip_disable: true,
+    $lib: 'cloudflare-worker',
+    $process_person_profile: false,
+    analytics_schema_version: 2,
+    build_revision: 'a'.repeat(40),
+    category: 'handler_error',
+    route: 'unmatched',
+  });
+  expect(
+    sanitizeProperties('request_completed', {
+      fallback_reason: PRIVATE,
+      stale: 'true',
+    }),
+  ).not.toHaveProperty('fallback_reason');
+  expect(
+    sanitizeProperties('request_completed', { stale: 'true' }),
+  ).not.toHaveProperty('stale');
   expect(
     sanitizeProperties('request_completed', {
       analytics_schema_version: 99,
@@ -232,7 +264,7 @@ it('folds catalog cache details into request_completed and skips OPTIONS', async
   });
   const app = createCatalogApp({
     analytics: { distinctId: 'diplomas-api-worker', service: 'diplomas-api' },
-    cacheKey: 'https://example.test/diplomas',
+    cacheKey: DIPLOMAS_URL,
     corsExposeHeaders: [],
     emptyError: 'No items',
     fetchItems: () => Promise.resolve([{ title: 'a' }, { title: 'b' }]),
@@ -248,9 +280,9 @@ it('folds catalog cache details into request_completed and skips OPTIONS', async
       tasks.push(task);
     },
   };
-  await app.request('https://example.test/diplomas', undefined, ENV, ctx);
+  await app.request(DIPLOMAS_URL, undefined, ENV, ctx);
   await app.request(
-    'https://example.test/diplomas',
+    DIPLOMAS_URL,
     { headers: { origin: 'https://a.test' }, method: 'OPTIONS' },
     ENV,
     ctx,
@@ -273,3 +305,115 @@ it('folds catalog cache details into request_completed and skips OPTIONS', async
     service: 'diplomas-api',
   });
 });
+
+const captureUpstreamFailure = async (
+  fetchItems: () => Promise<readonly unknown[]>,
+  stale?: Response,
+) => {
+  const requests: string[] = [];
+  const tasks: Array<Promise<unknown>> = [];
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.stubGlobal('fetch', (_url: unknown, options: { body: string }) => {
+    requests.push(options.body);
+    return Promise.resolve(Response.json({ status: 1 }));
+  });
+  vi.stubGlobal('caches', {
+    default: {
+      match: (key: string) =>
+        Promise.resolve(key.includes('__catalog_stale') ? stale : undefined),
+      put: () => Promise.resolve(),
+    },
+  });
+  const app = createCatalogApp({
+    analytics: { distinctId: 'diplomas-api-worker', service: 'diplomas-api' },
+    cacheKey: DIPLOMAS_URL,
+    corsExposeHeaders: [],
+    emptyError: 'No items',
+    fetchItems,
+    listPath: '/diplomas',
+    staleTtlSeconds: 60,
+    timeoutMs: 50,
+    ttlSeconds: 60,
+  });
+  const response = await app.request(DIPLOMAS_URL, undefined, ENV, {
+    passThroughOnException: () => {},
+    props: {},
+    waitUntil: (task: Promise<unknown>) => {
+      tasks.push(task);
+    },
+  });
+  await Promise.all(tasks);
+  return {
+    events: requests.map(
+      (body) =>
+        JSON.parse(body) as {
+          event: string;
+          properties: Record<string, unknown>;
+        },
+    ),
+    response,
+  };
+};
+
+it.each([
+  ['upstream_auth', 401, () => Promise.reject(new Error(casAuthErrorMessage))],
+  [
+    'upstream_timeout',
+    504,
+    () => Promise.reject(new CatalogUpstreamTimeoutError(50)),
+  ],
+  [
+    'upstream_response',
+    502,
+    () => Promise.reject(new CatalogUpstreamResponseError(503)),
+  ],
+] as const)(
+  'reports %s upstream failures as exceptions',
+  async (category, status, fetchItems) => {
+    const { events, response } = await captureUpstreamFailure(fetchItems);
+    expect(response.status).toBe(status);
+    expect(events.map((event) => event.event)).toHaveLength(2);
+    expect(events.map((event) => event.event)).toEqual(
+      expect.arrayContaining([EXCEPTION, 'request_completed']),
+    );
+    expect(
+      events.find((event) => event.event === EXCEPTION)?.properties,
+    ).toMatchObject({
+      $exception_fingerprint: `diplomas-api:/diplomas:${category}`,
+      $exception_list: [{ type: category, value: category }],
+      $geoip_disable: true,
+      $process_person_profile: false,
+      category,
+      route: '/diplomas',
+      service: 'diplomas-api',
+    });
+  },
+);
+
+it.each([
+  ['upstream_auth', () => Promise.reject(new Error(casAuthErrorMessage))],
+  [
+    'upstream_timeout',
+    () => Promise.reject(new CatalogUpstreamTimeoutError(50)),
+  ],
+  ['empty_result', () => Promise.resolve([])],
+] as const)(
+  'marks stale fallbacks caused by %s on request_completed',
+  async (reason, fetchItems) => {
+    const { events, response } = await captureUpstreamFailure(
+      fetchItems,
+      Response.json([{ title: 'a' }]),
+    );
+    expect(response.status).toBe(200);
+    expect(events.map((event) => event.event)).not.toContain(EXCEPTION);
+    expect(
+      events.find((event) => event.event === 'request_completed')?.properties,
+    ).toMatchObject({
+      cache_hit: true,
+      fallback_reason: reason,
+      outcome: 'ok',
+      stale: true,
+    });
+  },
+);

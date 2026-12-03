@@ -19,7 +19,12 @@ export type CatalogWorkerEnv = {
   Bindings: CatalogBindings;
   Variables: {
     auth: AuthManager;
-    catalog?: { cacheHit: boolean; resultCount?: number };
+    catalog?: {
+      cacheHit: boolean;
+      fallbackReason?: string;
+      resultCount?: number;
+      stale?: boolean;
+    };
   };
 };
 
@@ -104,10 +109,28 @@ export const captureAnalytics = (options: AnalyticsEventOptions): void => {
       event,
       properties: {
         ...sanitized,
+        ...(event === '$exception' && {
+          // eslint-disable-next-line camelcase -- PostHog Error Tracking property.
+          $exception_fingerprint: `${config.service}:${String(sanitized.route)}:${String(sanitized.category)}`,
+        }),
         service: config.service,
       },
     }),
   );
+};
+
+export const captureFailure = (options: {
+  readonly c: Context<CatalogWorkerEnv>;
+  readonly category: string;
+  readonly config: AnalyticsConfig;
+  readonly route: string;
+}): void => {
+  captureAnalytics({
+    c: options.c,
+    config: options.config,
+    event: '$exception',
+    properties: { category: options.category, route: options.route },
+  });
 };
 
 export const createRequestAnalyticsMiddleware =
@@ -153,11 +176,14 @@ export const createRequestAnalyticsMiddleware =
         cache_hit: catalog?.cacheHit,
         // eslint-disable-next-line camelcase -- PostHog property is snake_case.
         duration_ms: Date.now() - start,
+        // eslint-disable-next-line camelcase -- PostHog property is snake_case.
+        fallback_reason: catalog?.fallbackReason,
         method: c.req.method,
         outcome: getOutcome(status),
         // eslint-disable-next-line camelcase -- PostHog property is snake_case.
         result_count: catalog?.resultCount,
         route: matchTelemetryRoute(c.req.path, routes),
+        stale: catalog?.stale,
         status,
       },
     });
