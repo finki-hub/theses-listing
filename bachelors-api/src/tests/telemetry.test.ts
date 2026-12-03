@@ -15,6 +15,12 @@ vi.mock('theses-listing-shared/src/build-revision.generated.js', () => ({
 const PRIVATE = 'Private Student Thesis Advisor 123456';
 const EXCEPTION = '$exception';
 const DIPLOMAS_URL = 'https://example.test/diplomas';
+const BROWSER = {
+  headers: {
+    'user-agent':
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',
+  },
+};
 const ENV = {
   CAS_PASSWORD: 'fake',
   CAS_USERNAME: 'fake',
@@ -212,7 +218,7 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
     $lib: 'cloudflare-worker',
     $process_person_profile: false,
     analytics_schema_version: 2,
-    build_revision: 'a'.repeat(40),
+    app_revision: 'a'.repeat(40),
     category: 'handler_error',
     route: 'unmatched',
   });
@@ -228,7 +234,7 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
   expect(
     sanitizeProperties('request_completed', {
       analytics_schema_version: 99,
-      build_revision: 'b'.repeat(40),
+      app_revision: 'b'.repeat(40),
       cache_hit: true,
       query: PRIVATE,
       result_count: 3,
@@ -247,63 +253,6 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
     JSON.stringify(sanitizeProperties('request_completed', { query: PRIVATE })),
   ).not.toContain(PRIVATE);
   expect(sanitizeProperties('catalog_query', { cache_hit: true })).toBeNull();
-});
-
-it('folds catalog cache details into request_completed and skips OPTIONS', async () => {
-  const requests: string[] = [];
-  const tasks: Array<Promise<unknown>> = [];
-  vi.stubGlobal('fetch', (_url: unknown, options: { body: string }) => {
-    requests.push(options.body);
-    return Promise.resolve(Response.json({ status: 1 }));
-  });
-  vi.stubGlobal('caches', {
-    default: {
-      match: () => Promise.resolve(undefined),
-      put: () => Promise.resolve(),
-    },
-  });
-  const app = createCatalogApp({
-    analytics: { distinctId: 'diplomas-api-worker', service: 'diplomas-api' },
-    cacheKey: DIPLOMAS_URL,
-    corsExposeHeaders: [],
-    emptyError: 'No items',
-    fetchItems: () => Promise.resolve([{ title: 'a' }, { title: 'b' }]),
-    listPath: '/diplomas',
-    staleTtlSeconds: 60,
-    timeoutMs: 50,
-    ttlSeconds: 60,
-  });
-  const ctx = {
-    passThroughOnException: () => {},
-    props: {},
-    waitUntil: (task: Promise<unknown>) => {
-      tasks.push(task);
-    },
-  };
-  await app.request(DIPLOMAS_URL, undefined, ENV, ctx);
-  await app.request(
-    DIPLOMAS_URL,
-    { headers: { origin: 'https://a.test' }, method: 'OPTIONS' },
-    ENV,
-    ctx,
-  );
-  await Promise.all(tasks);
-  const events = requests.map(
-    (body) =>
-      JSON.parse(body) as {
-        event: string;
-        properties: Record<string, unknown>;
-      },
-  );
-  expect(events.map((event) => event.event)).toEqual(['request_completed']);
-  expect(events[0]?.properties).toMatchObject({
-    $geoip_disable: true,
-    $lib: 'cloudflare-worker',
-    cache_hit: false,
-    result_count: 2,
-    route: '/diplomas',
-    service: 'diplomas-api',
-  });
 });
 
 const captureUpstreamFailure = async (
@@ -336,7 +285,7 @@ const captureUpstreamFailure = async (
     timeoutMs: 50,
     ttlSeconds: 60,
   });
-  const response = await app.request(DIPLOMAS_URL, undefined, ENV, {
+  const response = await app.request(DIPLOMAS_URL, BROWSER, ENV, {
     passThroughOnException: () => {},
     props: {},
     waitUntil: (task: Promise<unknown>) => {

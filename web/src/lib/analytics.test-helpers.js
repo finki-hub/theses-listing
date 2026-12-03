@@ -70,8 +70,8 @@ export const createMaliciousProperties = (location) => ({
   $set: { name: SENTINEL },
   $set_once: { name: SENTINEL },
   analytics_schema_version: 900,
+  app_revision: 'b'.repeat(40),
   auto_expanded_count: 2,
-  build_revision: 'b'.repeat(40),
   nested: { title: SENTINEL },
   outcome: 'fresh',
   position: 0,
@@ -314,7 +314,8 @@ export const assertAllowlistedAnalytics = ({
       service: 'theses-listing',
       token: 'phc_fake_test_key',
     });
-    expect(event.properties.build_revision).toBe('a'.repeat(40));
+    expect(event.properties.app_revision).toBe('a'.repeat(40));
+    expect(event.properties).not.toHaveProperty('build_revision');
     expect(event.properties.$lib_version).toMatch(LIB_VERSION);
     // Payload-only guarantee: the receiver still observes the network IP.
     expect(event.properties).not.toHaveProperty('$ip');
@@ -332,8 +333,8 @@ export const assertAllowlistedAnalytics = ({
           '$session_id',
           '$window_id',
           'analytics_schema_version',
+          'app_revision',
           'auto_expanded_count',
-          'build_revision',
           'distinct_id',
           'outcome',
           'position',

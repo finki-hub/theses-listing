@@ -159,7 +159,7 @@ export const sanitizeAnalytics = (
     token: import.meta.env.VITE_POSTHOG_KEY?.trim(),
   };
   if (BUILD_REVISION?.length === 40 && REVISION.test(BUILD_REVISION))
-    properties['build_revision'] = BUILD_REVISION;
+    properties['app_revision'] = BUILD_REVISION;
   for (const key of [
     'distinct_id',
     '$device_id',
