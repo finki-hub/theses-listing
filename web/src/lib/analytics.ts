@@ -8,6 +8,7 @@ const REVISION = /^[a-f0-9]{40}$/u;
 const LIB = /^[a-z][a-z-]{0,31}$/u;
 const LIB_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[\w.]{1,32})?$/u;
 const EVENTS = new Set([
+  '$web_vitals',
   'catalog_load_result',
   'catalog_search',
   'document_download_result',
@@ -15,6 +16,9 @@ const EVENTS = new Set([
   'search_zero_results',
   'service_visit',
 ]);
+const WEB_VITALS = ['CLS', 'FCP', 'INP', 'LCP'];
+const HOST = /^[\da-z](?:[\da-z.-]{0,251}[\da-z])?(?::\d{1,5})?$/iu;
+const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
@@ -129,11 +133,46 @@ const searchDimensions = (
     : searchResultDimensions(event, input, properties);
 };
 
+const originAndPath = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? `${url.origin}${url.pathname}`
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const webVitalsDimensions = (
+  input: Record<string, unknown>,
+): null | Record<string, unknown> => {
+  const dimensions: Record<string, unknown> = {};
+  // Only the metric values: the `_event` objects carry URLs and DOM targets.
+  for (const metric of WEB_VITALS) {
+    const key = `$web_vitals_${metric}_value`;
+    const value = input[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0)
+      dimensions[key] = value;
+  }
+  if (Object.keys(dimensions).length === 0) return null;
+  const host = input['$host'];
+  if (typeof host === 'string' && HOST.test(host)) dimensions['$host'] = host;
+  const currentUrl = originAndPath(input['$current_url']);
+  if (currentUrl !== undefined) {
+    dimensions['$current_url'] = currentUrl;
+    dimensions['$pathname'] = new URL(currentUrl).pathname;
+  }
+  return dimensions;
+};
+
 const eventDimensions = (
   event: string,
   input: Record<string, unknown>,
 ): null | Record<string, unknown> => {
   if (event === 'service_visit') return {};
+  if (event === '$web_vitals') return webVitalsDimensions(input);
   if (event === 'document_download_result')
     return documentDownloadDimensions(input);
   return event === 'catalog_load_result'
@@ -222,11 +261,18 @@ const captureSafely = (
   }
 };
 
+const posthogHost = (): string => {
+  const configured = import.meta.env.VITE_POSTHOG_HOST?.trim();
+  return configured && configured.length > 0
+    ? configured
+    : DEFAULT_POSTHOG_HOST;
+};
+
 const startPostHog = (posthog: PostHog, key: string) => {
   posthog.init(key, {
     advanced_disable_feature_flags: true,
     advanced_disable_flags: true,
-    api_host: import.meta.env.VITE_POSTHOG_HOST ?? 'https://eu.i.posthog.com',
+    api_host: posthogHost(),
     autocapture: false,
     before_send: sanitizeAnalytics,
     capture_dead_clicks: false,
@@ -234,7 +280,11 @@ const startPostHog = (posthog: PostHog, key: string) => {
     capture_heatmaps: false,
     capture_pageleave: false,
     capture_pageview: false,
-    capture_performance: false,
+    capture_performance: {
+      network_timing: false,
+      web_vitals: true,
+      web_vitals_attribution: false,
+    },
     debug: false,
     disable_conversations: true,
     disable_external_dependency_loading: true,
@@ -258,9 +308,22 @@ const startPostHog = (posthog: PostHog, key: string) => {
   }
 };
 
+// Bundled because external scripts are never loaded. A failure here only
+// loses web vitals, not the rest of the telemetry.
+const loadWebVitals = async () => {
+  try {
+    await import('posthog-js/dist/web-vitals');
+  } catch {
+    // Web vitals are optional.
+  }
+};
+
 const loadPostHog = async (key: string) => {
   try {
-    const { posthog } = await import('posthog-js');
+    const [{ posthog }] = await Promise.all([
+      import('posthog-js'),
+      loadWebVitals(),
+    ]);
     startPostHog(posthog, key);
   } catch {
     // Telemetry is best-effort; a blocked or failed chunk is ignored.
