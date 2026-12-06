@@ -26,7 +26,9 @@ const MentorsSearchInput = (props: MentorsSearchInputProps) => {
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      isEditableTarget(event.target)
+      isEditableTarget(event.target) ||
+      // The search sits behind an open dialog.
+      document.querySelector('[role="dialog"]') !== null
     ) {
       return;
     }

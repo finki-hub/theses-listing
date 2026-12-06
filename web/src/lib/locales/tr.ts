@@ -1,6 +1,7 @@
 import type { Translations } from '../i18n.ts';
 
 export const tr = {
+  abstract: 'Özet',
   allStatuses: 'Tüm durumlar',
   allYears: 'Tüm yıllar',
   appTitle: 'FINKI Hub / Tezler',
@@ -9,6 +10,7 @@ export const tr = {
   brand: 'FINKI Hub',
   clearFilters: 'Filtreleri temizle',
   clearSearch: 'Aramayı temizle',
+  close: 'Kapat',
   closeNotification: 'Bildirimi kapat',
   committee: 'Jüri',
   committeeChair: 'başkan',
@@ -20,7 +22,6 @@ export const tr = {
   file: 'Dosya',
   fileMissing: 'Dosya mevcut değil',
   github: 'GitHub deposu',
-  hideAbstract: 'Özeti gizle',
   inProgressCount: '{count} sürüyor',
   language: 'Dil',
   lastUpdated: 'Son güncelleme: {date}',
@@ -35,12 +36,15 @@ export const tr = {
   mentorsResults: 'Danışmanlar: {total} kişiden {shown} kişi',
   mentorThesesTotal: 'Toplam tez: {count}',
   mentorYears: 'Yıllar: {range}',
+  nextThesis: 'Sonraki tez',
   noResults: 'Sonuç bulunamadı.',
   noResultsHint: 'Farklı bir arama deneyin veya filtreleri temizleyin.',
   notifications: 'Bildirimler',
+  previousThesis: 'Önceki tez',
   refreshPending: 'Güncelleme hazırlanıyor…',
   retry: 'Tekrar dene',
   search: 'Ara',
+  searchPerson: '“{name}” için ara',
   searchPlaceholder: 'Danışman, başlık, öğrenci, jüri veya duruma göre ara…',
   sectionNavigation: 'Tez türü',
   sections: {
@@ -48,6 +52,7 @@ export const tr = {
       cardDescription:
         'Tüm danışmanları ve lisans tezlerini inceleyin. Ayrıntıları görmek için bir satır seçin. Veriler her saat güncellenir.',
       cardTitle: 'Danışmanlar ve lisans tezleri',
+      dateLabel: 'Başvuru tarihi',
       metadataDescription:
         'FINKI’deki lisans tezlerini ve danışmanları inceleyin.',
       results: 'Lisans tezleri: {total} tezden {shown} tez',
@@ -60,6 +65,7 @@ export const tr = {
       cardDescription:
         'Tüm danışmanları ve yüksek lisans tezlerini inceleyin. Ayrıntıları görmek için bir satır seçin. Veriler her saat güncellenir.',
       cardTitle: 'Danışmanlar ve yüksek lisans tezleri',
+      dateLabel: 'Sunum tarihi',
       metadataDescription:
         'FINKI’deki yüksek lisans tezlerini ve danışmanları inceleyin.',
       results: 'Yüksek lisans tezleri: {total} tezden {shown} tez',
@@ -69,7 +75,6 @@ export const tr = {
       totalThesesLabel: 'Toplam yüksek lisans tezi',
     },
   },
-  showAbstract: 'Özeti göster',
   sortCount: 'Sayı',
   sorting: 'Sıralama',
   sortInProgress: 'Süren',
@@ -91,6 +96,8 @@ export const tr = {
   themeSystem: 'Sistem',
   themeToggle: 'Tema: {mode}',
   thesesPerYear: 'Yıllara göre tezler',
+  thesisDetails: 'Ayrıntılar',
+  thesisPosition: '{index} / {total}',
   title: 'Başlık',
   topTenShare: 'İlk 10 danışmanın payı',
   totalMentors: 'Toplam danışman',

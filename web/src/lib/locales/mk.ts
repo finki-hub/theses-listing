@@ -1,6 +1,7 @@
 import type { Translations } from '../i18n.ts';
 
 export const mk = {
+  abstract: 'Апстракт',
   allStatuses: 'Сите статуси',
   allYears: 'Сите години',
   appTitle: 'ФИНКИ Хаб / Трудови',
@@ -9,6 +10,7 @@ export const mk = {
   brand: 'ФИНКИ Хаб',
   clearFilters: 'Исчисти филтри',
   clearSearch: 'Исчисти пребарување',
+  close: 'Затвори',
   closeNotification: 'Затвори известување',
   committee: 'Комисија',
   committeeChair: 'претседател',
@@ -20,7 +22,6 @@ export const mk = {
   file: 'Датотека',
   fileMissing: 'Не постои',
   github: 'GitHub репозиториум',
-  hideAbstract: 'Сокриј апстракт',
   inProgressCount: '{count} во тек',
   language: 'Јазик',
   lastUpdated: 'Последно освежување: {date}',
@@ -35,12 +36,15 @@ export const mk = {
   mentorsResults: 'Ментори: {shown} од {total}',
   mentorThesesTotal: 'Вкупно трудови: {count}',
   mentorYears: 'Години: {range}',
+  nextThesis: 'Следен труд',
   noResults: 'Нема резултати.',
   noResultsHint: 'Обидете се со друго пребарување или исчистете ги филтрите.',
   notifications: 'Известувања',
+  previousThesis: 'Претходен труд',
   refreshPending: 'Се подготвува освежување…',
   retry: 'Обиди се повторно',
   search: 'Пребарување',
+  searchPerson: 'Пребарај „{name}“',
   searchPlaceholder:
     'Пребарувај по ментор, наслов, студент, комисија или статус…',
   sectionNavigation: 'Вид на труд',
@@ -49,6 +53,7 @@ export const mk = {
       cardDescription:
         'Преглед на сите ментори и нивните дипломски трудови. Кликнете на ред за да ги видите деталите. Податоците се ажурираат на секој час.',
       cardTitle: 'Ментори и дипломски трудови',
+      dateLabel: 'Датум на пријавување',
       metadataDescription:
         'Преглед на сите дипломски работи и ментори на ФИНКИ.',
       results: 'Дипломски трудови: {shown} од {total}',
@@ -61,6 +66,7 @@ export const mk = {
       cardDescription:
         'Преглед на сите ментори и нивните магистерски трудови. Кликнете на ред за да ги видите деталите. Податоците се ажурираат на секој час.',
       cardTitle: 'Ментори и магистерски трудови',
+      dateLabel: 'Датум на презентирање',
       metadataDescription:
         'Преглед на сите магистерски работи и ментори на ФИНКИ.',
       results: 'Магистерски трудови: {shown} од {total}',
@@ -70,7 +76,6 @@ export const mk = {
       totalThesesLabel: 'Вкупно магистерски',
     },
   },
-  showAbstract: 'Прикажи апстракт',
   sortCount: 'Број',
   sorting: 'Сортирање',
   sortInProgress: 'Во тек',
@@ -91,6 +96,8 @@ export const mk = {
   themeSystem: 'Системска',
   themeToggle: 'Тема: {mode}',
   thesesPerYear: 'Трудови по година',
+  thesisDetails: 'Детали',
+  thesisPosition: '{index} од {total}',
   title: 'Наслов',
   topTenShare: 'Удел на топ 10 ментори',
   totalMentors: 'Вкупно ментори',
