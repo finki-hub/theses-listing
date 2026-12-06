@@ -4,7 +4,7 @@ import { Service } from 'finki-auth';
 
 const MASTERS_LIST_URL = 'https://magisterski.finki.ukim.mk/list-master-thesis';
 const MASTERS_FILE_URL =
-  'https://magisterski.finki.ukim.mk/manage-thesis/download/';
+  'https://magisterski.finki.ukim.mk/master-thesis/download/';
 
 // The largest page size the upstream listing offers; the catalog currently
 // fits in a single page.
@@ -32,7 +32,7 @@ export const fetchMasterThesisFile = async (
 ): Promise<Response> => {
   const cookieHeader = await auth.getValidCookieHeader(Service.MASTERS);
 
-  return fetch(`${MASTERS_FILE_URL}${id}`, {
+  return fetch(`${MASTERS_FILE_URL}${encodeURIComponent(id)}/text`, {
     headers: { Cookie: cookieHeader },
   });
 };

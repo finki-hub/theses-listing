@@ -23,29 +23,65 @@ describe('Masters E2E', () => {
 
   it('parses text without preserving encoded HTML delimiters', () => {
     const theses = parseMasterTheses(`
-      <div class="row rounded border m-4">
-        <h5>&lt;scrip&lt;script&gt;removed&lt;/script&gt;t&gt;Clean title&lt;/script&gt;</h5>
-        <table>
-          <tr><td>Студент</td><td><span>123456</span> - <span>Test Student</span></td></tr>
-          <tr><td>Ментор</td><td>д-р Test Mentor</td></tr>
-          <tr><td>Претседател</td><td>проф. Test President</td></tr>
-          <tr><td>Член</td><td>доц. Test Member</td></tr>
-          <tr><td>Датум на презентирање</td><td>03.07.2026 11:00</td></tr>
-          <tr><td>Статус</td><td>12. Архивирање</td></tr>
-          <tr><td>Краток опис</td><td>&lt;script&gt;not markup&lt;/script&gt;</td></tr>
-        </table>
-        <a href="https://magisterski.finki.ukim.mk/master-thesis/download/12345/text">Преземи</a>
-      </div>
+      <article class="card thesis-card">
+        <div class="card-header">
+          <h2 class="h5 mb-0">&lt;scrip&lt;script&gt;removed&lt;/script&gt;t&gt;Clean title&lt;/script&gt;</h2>
+        </div>
+        <div class="card-body">
+          <dl class="row facts mb-3">
+            <dt class="col-sm-3">Студент</dt>
+            <dd class="col-sm-9"><span>123456</span> · <span>Test Student</span></dd>
+            <dt class="col-sm-3">Ментор</dt>
+            <dd class="col-sm-9">вонр. проф. д-р Test Mentor</dd>
+            <dt class="col-sm-3">Претседател</dt>
+            <dd class="col-sm-9">проф. Test President</dd>
+            <dt class="col-sm-3">Член</dt>
+            <dd class="col-sm-9">доц. Test Member</dd>
+            <dt class="col-sm-3">Статус</dt>
+            <dd class="col-sm-9">12. Архивирање</dd>
+            <dt class="col-sm-3">Презентација</dt>
+            <dd class="col-sm-9"><span>03.12.2026 13:00</span>
+              <span>· Амфитеатар</span></dd>
+          </dl>
+          <p class="mb-3">&lt;script&gt;not markup&lt;/script&gt;</p>
+          <a class="btn" href="/master-thesis/download/12345/text"><span>Преземи текст</span></a>
+        </div>
+      </article>
+      <article class="card thesis-card">
+        <div class="card-header"><h2 class="h5 mb-0">Second</h2></div>
+        <div class="card-body">
+          <dl class="row facts mb-3">
+            <dt class="col-sm-3">Студент</dt>
+            <dd class="col-sm-9"><span>654321</span> · <span>Other Student</span></dd>
+          </dl>
+        </div>
+      </article>
+      <div class="paging-bar"><p>Page 1</p></div>
     `);
 
-    expect(theses).toHaveLength(1);
+    expect(theses).toHaveLength(2);
     expect(theses[0]?.title).not.toContain('<');
     expect(theses[0]?.title).not.toContain('>');
     expect(theses[0]?.description).not.toContain('<script');
+    expect(theses[0]?.description).not.toBe('');
     expect(theses[0]?.student).toBe('123456 - Test Student');
     expect(theses[0]?.mentor).toBe('Test Mentor');
-    expect(theses[0]?.dateOfPresentation).toBe('03.07.2026');
+    expect(theses[0]?.president).toBe('Test President');
+    expect(theses[0]?.member).toBe('Test Member');
+    expect(theses[0]?.status).toBe('12. Архивирање');
+    expect(theses[0]?.dateOfPresentation).toBe('03.12.2026');
     expect(theses[0]?.fileId).toBe('12345');
+    expect(theses[1]).toStrictEqual({
+      dateOfPresentation: '',
+      description: '',
+      fileId: null,
+      member: '',
+      mentor: '',
+      president: '',
+      status: '',
+      student: '654321 - Other Student',
+      title: 'Second',
+    });
   });
 
   it.skipIf(!getCredentials())(
@@ -133,6 +169,10 @@ describe('Masters E2E', () => {
 
       expect(fileResponse.ok).toBe(true);
       expect(fileResponse.status).toBe(200);
+      // Without a session the site sends the CAS login page instead.
+      expect(fileResponse.headers.get('Content-Type')).not.toContain(
+        'text/html',
+      );
 
       const contentLength = fileResponse.headers.get('Content-Length');
 
