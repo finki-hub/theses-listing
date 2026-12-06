@@ -16,6 +16,8 @@ export type InitialMentorsPageState = {
   sortDirection: SortDirection;
   sortField: SortField;
   statusFilter: string;
+  // The key of the thesis whose details are open (see thesis-key.ts).
+  thesis: string;
   yearFilter: string;
 };
 

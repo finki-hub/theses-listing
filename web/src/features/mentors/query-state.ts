@@ -54,6 +54,7 @@ export const getInitialMentorsPageState = (
       ? ''
       : statusParam;
   const yearFilter = params.get('year')?.trim();
+  const thesis = params.get('thesis')?.trim();
 
   return {
     expandedMentors,
@@ -61,6 +62,7 @@ export const getInitialMentorsPageState = (
     sortDirection: nextSortDirection,
     sortField: nextSortField,
     statusFilter,
+    thesis: thesis ?? '',
     yearFilter: yearFilter ?? '',
   };
 };
@@ -71,6 +73,7 @@ export const syncMentorsSearchParams = (options: {
   sortDirection: SortDirection;
   sortField: SortField;
   statusFilter: string;
+  thesis?: string;
   yearFilter: string;
 }) => {
   const params = new URLSearchParams();
@@ -99,6 +102,10 @@ export const syncMentorsSearchParams = (options: {
 
   for (const mentor of options.expandedMentors) {
     params.append('mentor', mentor);
+  }
+
+  if (options.thesis) {
+    params.set('thesis', options.thesis);
   }
 
   const nextSearch = params.toString();

@@ -1,6 +1,7 @@
 import type { Translations } from '../i18n.ts';
 
 export const sq = {
+  abstract: 'Abstrakti',
   allStatuses: 'Të gjitha statuset',
   allYears: 'Të gjitha vitet',
   appTitle: 'FINKI Hub / Punime diplome',
@@ -9,6 +10,7 @@ export const sq = {
   brand: 'FINKI Hub',
   clearFilters: 'Pastro filtrat',
   clearSearch: 'Pastro kërkimin',
+  close: 'Mbyll',
   closeNotification: 'Mbyll njoftimin',
   committee: 'Komisioni',
   committeeChair: 'kryetar',
@@ -20,7 +22,6 @@ export const sq = {
   file: 'Skedari',
   fileMissing: 'Skedari nuk është i disponueshëm',
   github: 'Depoja në GitHub',
-  hideAbstract: 'Fshih abstraktin',
   inProgressCount: '{count} në proces',
   language: 'Gjuha',
   lastUpdated: 'Përditësimi i fundit: {date}',
@@ -35,20 +36,25 @@ export const sq = {
   mentorsResults: 'Mentorë: {shown} nga {total}',
   mentorThesesTotal: 'Gjithsej punime: {count}',
   mentorYears: 'Vitet: {range}',
+  nextThesis: 'Punimi i radhës',
   noResults: 'Nuk ka rezultate.',
   noResultsHint: 'Provoni një kërkim tjetër ose pastroni filtrat.',
   notifications: 'Njoftime',
+  previousThesis: 'Punimi i mëparshëm',
   refreshPending: 'Po përgatitet përditësimi…',
   retry: 'Provo përsëri',
   search: 'Kërko',
+  searchPerson: 'Kërko „{name}“',
   searchPlaceholder:
     'Kërko sipas mentorit, titullit, studentit, komisionit ose statusit…',
+  searchPlaceholderShort: 'Mentor, titull, student…',
   sectionNavigation: 'Lloji i punimit',
   sections: {
     diplomas: {
       cardDescription:
         'Shfleto të gjithë mentorët dhe punimet e tyre të diplomës. Zgjidh një rresht për të parë detajet. Të dhënat përditësohen çdo orë.',
       cardTitle: 'Mentorë dhe punime diplome',
+      dateLabel: 'Data e paraqitjes',
       metadataDescription: 'Shfleto punimet e diplomës dhe mentorët në FINKI.',
       results: 'Punime diplome: {shown} nga {total}',
       tab: 'Punime diplome',
@@ -60,6 +66,7 @@ export const sq = {
       cardDescription:
         'Shfleto të gjithë mentorët dhe punimet e tyre të masterit. Zgjidh një rresht për të parë detajet. Të dhënat përditësohen çdo orë.',
       cardTitle: 'Mentorë dhe punime masteri',
+      dateLabel: 'Data e prezantimit',
       metadataDescription: 'Shfleto punimet e masterit dhe mentorët në FINKI.',
       results: 'Punime masteri: {shown} nga {total}',
       tab: 'Punime masteri',
@@ -68,7 +75,6 @@ export const sq = {
       totalThesesLabel: 'Gjithsej punime masteri',
     },
   },
-  showAbstract: 'Shfaq abstraktin',
   sortCount: 'Numri',
   sorting: 'Renditja',
   sortInProgress: 'Aktive',
@@ -90,6 +96,8 @@ export const sq = {
   themeSystem: 'Sipas sistemit',
   themeToggle: 'Tema: {mode}',
   thesesPerYear: 'Punime sipas vitit',
+  thesisDetails: 'Detajet',
+  thesisPosition: '{index} nga {total}',
   title: 'Titulli',
   topTenShare: 'Pjesa e 10 mentorëve kryesorë',
   totalMentors: 'Gjithsej mentorë',

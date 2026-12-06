@@ -11,6 +11,7 @@ import {
 
 const ANA = 'Ana Petrovska';
 const MARKO = 'Marko Nikolov';
+const ROBOTS = 'Path planning for warehouse robots';
 const MASTERS_TAB = 'Master’s theses';
 
 const EXPANDED_MENTOR_URL = /mentor=Ana\+Petrovska/u;
@@ -26,6 +27,9 @@ const IN_PROGRESS_URL = /sort=inProgress/u;
 const RECENT_URL = /year=recent/u;
 const MENTOR_NAME = /Ana Petrovska|Marko Nikolov/u;
 const ROOT_PATH = /\/$/u;
+const THESIS_URL = /[?&]thesis=[\da-z]+/u;
+const POSITION = /^[12] of 2$/u;
+const PERSON_SEARCH_URL = /q=Goran\+Iliev/u;
 const THEME_DARK = /Theme: Dark/u;
 const THEME_LIGHT = /Theme: Light/u;
 const THEME_SYSTEM = /Theme: System/u;
@@ -61,9 +65,7 @@ test('lists mentors and expands one into its theses', async ({ page }) => {
     'aria-expanded',
     'true',
   );
-  await expect(
-    page.getByText('Path planning for warehouse robots'),
-  ).toBeVisible();
+  await expect(page.getByText(ROBOTS)).toBeVisible();
   await expect(page).toHaveURL(EXPANDED_MENTOR_URL);
   await expectNoHorizontalScroll(page);
 });
@@ -253,9 +255,7 @@ test('shows only theses from the last 30 days', async ({ page }) => {
   await expect(mentorButton(page, MARKO)).toHaveCount(0);
   await mentorButton(page, ANA).click();
   await expect(page.getByText('Trip planner for mobile devices')).toBeVisible();
-  await expect(
-    page.getByText('Path planning for warehouse robots'),
-  ).toHaveCount(0);
+  await expect(page.getByText(ROBOTS)).toHaveCount(0);
 });
 
 test('changes the interface language from the Kobalte select', async ({
@@ -438,3 +438,126 @@ test('keeps in-progress dots and values aligned', async ({
   }
 });
 /* eslint-enable sonarjs/no-skipped-tests -- Re-enable after the desktop-only test. */
+
+test('opens the full details of a thesis', async ({ page }) => {
+  await mockCatalogs(page);
+  await page.goto('/');
+
+  await mentorButton(page, ANA).click();
+  const title = page.getByRole('button', {
+    name: ROBOTS,
+  });
+  await title.click();
+
+  const dialog = page.getByRole('dialog', {
+    name: ROBOTS,
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('Ivan Stojanov')).toBeVisible();
+  await expect(dialog.getByText('Submission date')).toBeVisible();
+  await expect(dialog.getByText('Abstract')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(title).toBeFocused();
+});
+
+test('steps through theses and links to one', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await mockCatalogs(page);
+  await page.goto('/');
+
+  await mentorButton(page, ANA).click();
+  await page.getByRole('button', { name: ROBOTS }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(POSITION)).toBeVisible();
+  await expect(page).toHaveURL(THESIS_URL);
+
+  const first = await dialog.getByRole('heading', { level: 2 }).textContent();
+  // Shift + arrow selects text rather than switching theses.
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(
+    first ?? '',
+  );
+  const step = (await dialog
+    .getByRole('button', { name: 'Next thesis' })
+    .isEnabled())
+    ? 'ArrowRight'
+    : 'ArrowLeft';
+  await page.keyboard.press(step);
+  await expect(dialog.getByRole('heading', { level: 2 })).not.toHaveText(
+    first ?? '',
+  );
+
+  await dialog.getByRole('button', { name: 'Copy link' }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(THESIS_URL);
+
+  // A fresh visit to the link opens the same thesis.
+  await page.goto(link);
+  await expect(
+    page.getByRole('dialog').getByRole('heading', { name: 'Trip planner' }),
+  ).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).not.toHaveURL(THESIS_URL);
+});
+
+test('closes thesis details with the back button', async ({ page }) => {
+  await mockCatalogs(page);
+  await page.goto('/');
+
+  await mentorButton(page, ANA).click();
+  await page.getByRole('button', { name: ROBOTS }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page).toHaveURL(THESIS_URL);
+
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(EXPANDED_MENTOR_URL);
+  await expect(page).not.toHaveURL(THESIS_URL);
+
+  await page.goForward();
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  // Closing a dialog opened from the list goes back rather than piling up.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).not.toHaveURL(THESIS_URL);
+});
+
+test('searches for a committee member from thesis details', async ({
+  page,
+}) => {
+  await mockCatalogs(page);
+  await page.goto('/');
+
+  await mentorButton(page, ANA).click();
+  await page.getByRole('button', { name: ROBOTS }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Search for “Goran Iliev”' })
+    .click();
+
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('searchbox')).toHaveValue('Goran Iliev');
+  await expect(page).toHaveURL(PERSON_SEARCH_URL);
+  await expect(page).not.toHaveURL(THESIS_URL);
+});
+
+test('fits the header on one row', async ({ page }) => {
+  await mockCatalogs(page);
+  await page.goto('/');
+
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const theme = await page
+    .getByRole('button', { name: THEME_SYSTEM })
+    .boundingBox();
+  expect(theme && title && Math.abs(theme.y - title.y)).toBeLessThan(
+    title?.height ?? 0,
+  );
+  await expectNoHorizontalScroll(page);
+});

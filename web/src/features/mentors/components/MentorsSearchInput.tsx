@@ -3,6 +3,7 @@ import { onSettled, Show } from 'solid-js';
 
 import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/lib/LanguageProvider';
+import { BREAKPOINTS, createMediaQuery } from '@/lib/media-query';
 
 type MentorsSearchInputProps = {
   id?: string;
@@ -17,6 +18,7 @@ const isEditableTarget = (target: EventTarget | null) =>
 
 const MentorsSearchInput = (props: MentorsSearchInputProps) => {
   const { t } = useLanguage();
+  const isWide = createMediaQuery(BREAKPOINTS.sm);
   let inputRef: HTMLInputElement | undefined;
 
   // "/" focuses the search, as on many search-heavy sites.
@@ -26,7 +28,9 @@ const MentorsSearchInput = (props: MentorsSearchInputProps) => {
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      isEditableTarget(event.target)
+      isEditableTarget(event.target) ||
+      // The search sits behind an open dialog.
+      document.querySelector('[role="dialog"]') !== null
     ) {
       return;
     }
@@ -66,7 +70,10 @@ const MentorsSearchInput = (props: MentorsSearchInputProps) => {
           event.preventDefault();
           props.onInput('');
         }}
-        placeholder={t().searchPlaceholder}
+        // The full hint gets cut off on phones; the label above says "Search".
+        placeholder={
+          isWide() ? t().searchPlaceholder : t().searchPlaceholderShort
+        }
         ref={(element) => {
           inputRef = element;
         }}

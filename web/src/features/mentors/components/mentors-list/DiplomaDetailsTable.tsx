@@ -17,6 +17,7 @@ import { displayName } from '../../utils';
 import HighlightedText from '../HighlightedText';
 import MentorYearProfile from './MentorYearProfile';
 import StatusBadge from './StatusBadge';
+import { useOpenThesisDetails } from './thesis-details-context';
 import ThesisExtras from './ThesisExtras';
 
 const DateDisplay = (props: { value: string }) => {
@@ -59,11 +60,30 @@ const CopyMentorLinkButton = (props: { mentor: string }) => {
   );
 };
 
+// The title opens the thesis details dialog.
+const ThesisTitleButton = (props: {
+  onClick: (trigger: HTMLElement) => void;
+  title: string;
+}) => (
+  <button
+    aria-haspopup="dialog"
+    class="cursor-pointer rounded-sm text-left underline-offset-2 ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    onClick={(event) => {
+      props.onClick(event.currentTarget);
+    }}
+    style={{ 'overflow-wrap': 'anywhere' }}
+    type="button"
+  >
+    <HighlightedText text={props.title} />
+  </button>
+);
+
 const MobileDiplomaCard = (props: {
   diploma: Diploma;
   getFileUrl: (fileId: null | string) => null | string;
   getSearchAttemptId: () => string | undefined;
   getStatusInfo: (status: string) => StatusInfo;
+  onShowDetails: (trigger: HTMLElement) => void;
   section: 'diplomas' | 'masters';
 }) => {
   const { language } = useLanguage();
@@ -74,7 +94,10 @@ const MobileDiplomaCard = (props: {
         class="font-medium leading-5"
         style={{ 'overflow-wrap': 'anywhere' }}
       >
-        <HighlightedText text={props.diploma.title} />
+        <ThesisTitleButton
+          onClick={props.onShowDetails}
+          title={props.diploma.title}
+        />
       </div>
       <div
         class="text-muted-foreground"
@@ -107,6 +130,7 @@ const MobileDiplomaCard = (props: {
       <div class="-mt-1">
         <ThesisExtras
           diploma={props.diploma}
+          onShowDetails={props.onShowDetails}
           section={props.section}
         />
       </div>
@@ -117,6 +141,10 @@ const MobileDiplomaCard = (props: {
 const DiplomaDetailsTable = (props: DiplomaDetailsTableProps) => {
   const { language, t } = useLanguage();
   const isWide = createMediaQuery(BREAKPOINTS.md);
+  const openDetails = useOpenThesisDetails();
+  const showDetails = (diploma: Diploma) => (trigger: HTMLElement) => {
+    openDetails(diploma, trigger);
+  };
   return (
     <div class="bg-muted/30 px-4 py-3 md:px-8 md:py-4">
       <MentorYearProfile
@@ -134,6 +162,7 @@ const DiplomaDetailsTable = (props: DiplomaDetailsTableProps) => {
                   getFileUrl={props.getFileUrl}
                   getSearchAttemptId={props.getSearchAttemptId}
                   getStatusInfo={props.getStatusInfo}
+                  onShowDetails={showDetails(diploma)}
                   section={props.section}
                 />
               )}
@@ -193,9 +222,13 @@ const DiplomaDetailsTable = (props: DiplomaDetailsTableProps) => {
                     class="py-2.5 pr-4 leading-5"
                     style={{ 'overflow-wrap': 'anywhere' }}
                   >
-                    <HighlightedText text={diploma.title} />
+                    <ThesisTitleButton
+                      onClick={showDetails(diploma)}
+                      title={diploma.title}
+                    />
                     <ThesisExtras
                       diploma={diploma}
+                      onShowDetails={showDetails(diploma)}
                       section={props.section}
                     />
                   </td>

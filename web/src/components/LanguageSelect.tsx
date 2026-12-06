@@ -65,7 +65,7 @@ export const LanguageSelect = (props: LanguageSelectProps) => {
     >
       <Select.Label class="sr-only">{props.label}</Select.Label>
       <Select.Trigger
-        class="flex h-10 w-auto cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background px-3 py-2 text-sm font-medium shadow-sm ring-offset-background transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-expanded:bg-muted [&>svg:last-child]:transition-transform [&[data-expanded]>svg:last-child]:rotate-180"
+        class="flex h-10 w-auto cursor-pointer items-center justify-between gap-1.5 rounded-lg border border-input bg-background px-2.5 py-2 sm:px-3 text-sm font-medium shadow-sm ring-offset-background transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-expanded:bg-muted [&>svg:last-child]:transition-transform [&[data-expanded]>svg:last-child]:rotate-180"
         onKeyDown={markKeyboard}
         onPointerDown={markPointer}
         ref={(element) => {
@@ -78,7 +78,11 @@ export const LanguageSelect = (props: LanguageSelectProps) => {
         />
         <Select.Value<Language>>
           {() => (
-            <span title={languageNames[props.language]}>
+            // Phones show only the globe, so the header fits on one row.
+            <span
+              class="hidden sm:inline"
+              title={languageNames[props.language]}
+            >
               {props.language.toUpperCase()}
             </span>
           )}

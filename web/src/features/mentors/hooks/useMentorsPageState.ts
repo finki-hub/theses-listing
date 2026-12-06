@@ -35,7 +35,12 @@ import {
   calculateTopMentorsDiplomaCount,
   countByTone,
 } from '../selectors';
-import { isCountSort, type SortField } from '../types';
+import { findThesisByKey, getThesisKey } from '../thesis-key';
+import {
+  type FilteredMentorSummary,
+  isCountSort,
+  type SortField,
+} from '../types';
 import { aggregateByMentor, countCommitteeSeats } from '../utils';
 import { countByYear } from '../year-stats';
 import {
@@ -137,10 +142,17 @@ const createSectionStats = (options: {
   const topTenDiplomasCount = createMemo(() =>
     calculateTopMentorsDiplomaCount(options.mentorSummaries(), 10),
   );
+  const maxDiplomas = createMemo(() => {
+    const summaries = options.mentorSummaries();
+    return summaries.length === 0
+      ? 1
+      : Math.max(...summaries.map((summary) => summary.totalDiplomas));
+  });
   return {
     committeeCounts: createMemo(() =>
       countCommitteeSeats(options.diplomas() ?? []),
     ),
+    getCountShare: (count: number) => count / maxDiplomas(),
     medianDiplomas: createMemo(() =>
       calculateMedianDiplomas(options.mentorSummaries()),
     ),
@@ -152,6 +164,56 @@ const createSectionStats = (options: {
     yearStats: createMemo(() =>
       countByYear(options.diplomas() ?? [], options.getStatusTone),
     ),
+  };
+};
+
+// The thesis whose details are open; a link may name one before the data
+// arrives, so the key is kept until the catalog can resolve it.
+const createThesisSelection = (options: {
+  diplomas: Accessor<Diploma[] | undefined>;
+  filteredSummaries: Accessor<FilteredMentorSummary[]>;
+  hasLoadedOnce: Accessor<boolean>;
+  initialKey: string;
+}) => {
+  const [thesisKey, setThesisKey] = createSignal(options.initialKey);
+  // The thesis picked in the list wins over the key, which two theses can
+  // share; the key alone only resolves links.
+  const [picked, setPicked] = createSignal<Diploma | null>(null);
+  const selectedThesis = createMemo(() => {
+    const key = thesisKey();
+    const diplomas = options.diplomas() ?? [];
+    const thesis = picked();
+    return thesis !== null &&
+      getThesisKey(thesis) === key &&
+      diplomas.includes(thesis)
+      ? thesis
+      : (findThesisByKey(diplomas, key) ?? null);
+  });
+  // The mentor's theses under the current filters, to step through in order.
+  const thesisSiblings = createMemo(() => {
+    const thesis = selectedThesis();
+    if (thesis === null) return [];
+    const siblings = options
+      .filteredSummaries()
+      .find(
+        (summary) => summary.mentor === thesis.mentor.trim(),
+      )?.filteredDiplomas;
+    return siblings?.includes(thesis) ? siblings : [thesis];
+  });
+  const openThesis = (thesis: Diploma | null) => {
+    setPicked(() => thesis);
+    setThesisKey(thesis === null ? '' : getThesisKey(thesis));
+  };
+  return {
+    openThesis,
+    selectedThesis,
+    selectThesisKey: (key: string) => {
+      setThesisKey(key);
+    },
+    thesisSiblings,
+    // A link to a thesis that no longer exists drops out once loaded.
+    urlKey: () =>
+      options.hasLoadedOnce() && selectedThesis() === null ? '' : thesisKey(),
   };
 };
 
@@ -229,6 +291,7 @@ export const useMentorsPageState = (
   const yearOptions = createMemo(() => buildYearOptions(diplomas()));
   const {
     committeeCounts,
+    getCountShare,
     medianDiplomas,
     topTenDiplomasCount,
     topTenMentorsShare,
@@ -245,11 +308,11 @@ export const useMentorsPageState = (
       statusFilter().length > 0 ||
       yearFilter().length > 0,
   );
-  const maxDiplomas = createMemo(() => {
-    const summaries = mentorSummaries();
-    return summaries.length === 0
-      ? 1
-      : Math.max(...summaries.map((summary) => summary.totalDiplomas));
+  const thesis = createThesisSelection({
+    diplomas,
+    filteredSummaries,
+    hasLoadedOnce,
+    initialKey: initialState.thesis,
   });
 
   // This local-only key invalidates linkage synchronously, even before effects run.
@@ -288,14 +351,13 @@ export const useMentorsPageState = (
       sortDirection: sortDirection(),
       sortField: sortField(),
       statusFilter: statusFilter(),
+      thesis: thesis.urlKey(),
       yearFilter: yearFilter(),
     }),
     (params) => {
       syncMentorsSearchParams(params);
     },
   );
-
-  const getCountShare = (count: number) => count / maxDiplomas();
 
   const getStatusInfo = (status: string) =>
     getSectionStatusInfo(config, status);
@@ -317,6 +379,7 @@ export const useMentorsPageState = (
   };
 
   return {
+    ...thesis,
     clearFilters,
     committeeCounts,
     diplomas,

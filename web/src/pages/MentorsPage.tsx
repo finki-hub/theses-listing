@@ -14,6 +14,8 @@ import {
 import { SearchQueryProvider } from '@/features/mentors/components/HighlightedText';
 import ListSkeleton from '@/features/mentors/components/ListSkeleton';
 import { YearProfileProvider } from '@/features/mentors/components/mentors-list/MentorYearProfile';
+import { ThesisDetailsContext } from '@/features/mentors/components/mentors-list/thesis-details-context';
+import ThesisDetailsDialog from '@/features/mentors/components/mentors-list/ThesisDetailsDialog';
 import MentorsList from '@/features/mentors/components/MentorsList';
 import MentorsPageHeader from '@/features/mentors/components/MentorsPageHeader';
 import MentorsStatsCards from '@/features/mentors/components/MentorsStatsCards';
@@ -21,6 +23,7 @@ import MentorsToolbar from '@/features/mentors/components/MentorsToolbar';
 import SectionSwitch from '@/features/mentors/components/SectionSwitch';
 import YearChart from '@/features/mentors/components/YearChart';
 import { useMentorsPageState } from '@/features/mentors/hooks/useMentorsPageState';
+import { useThesisDetailsHistory } from '@/features/mentors/hooks/useThesisDetailsHistory';
 import { type SectionConfig } from '@/features/mentors/section';
 import { useLanguage } from '@/lib/LanguageProvider';
 import { updatePageMetadata } from '@/lib/page-metadata';
@@ -41,6 +44,8 @@ export default function MentorsPage(props: MentorsPageProps) {
     untrack(() => location.search),
   );
   /* eslint-enable solid/reactivity -- Re-enable after the one-time mount read. */
+
+  const thesisDetails = useThesisDetailsHistory(state);
 
   createEffect(
     () => [language(), props.config.id] as const,
@@ -178,23 +183,36 @@ export default function MentorsPage(props: MentorsPageProps) {
                   getStatusTone={state.getStatusTone}
                   years={state.yearStats().years.map((entry) => entry.year)}
                 >
-                  <MentorsList
-                    filteredSummaries={state.filteredSummaries()}
-                    getCountShare={state.getCountShare}
-                    getFileUrl={props.config.getFileUrl}
-                    getSearchAttemptId={state.getSearchAttemptId}
-                    getStatusInfo={state.getStatusInfo}
-                    hasActiveFilters={state.hasActiveFilters()}
-                    isExpanded={state.isExpanded}
-                    onClearFilters={state.clearFilters}
-                    onSort={state.handleSort}
-                    onToggle={state.toggleExpanded}
-                    section={props.config.id}
-                    sortDirection={state.sortDirection()}
-                    sortField={state.sortField()}
-                    tableCountHeader={strings().tableCountHeader}
-                  />
+                  <ThesisDetailsContext value={thesisDetails.open}>
+                    <MentorsList
+                      filteredSummaries={state.filteredSummaries()}
+                      getCountShare={state.getCountShare}
+                      getFileUrl={props.config.getFileUrl}
+                      getSearchAttemptId={state.getSearchAttemptId}
+                      getStatusInfo={state.getStatusInfo}
+                      hasActiveFilters={state.hasActiveFilters()}
+                      isExpanded={state.isExpanded}
+                      onClearFilters={state.clearFilters}
+                      onSort={state.handleSort}
+                      onToggle={state.toggleExpanded}
+                      section={props.config.id}
+                      sortDirection={state.sortDirection()}
+                      sortField={state.sortField()}
+                      tableCountHeader={strings().tableCountHeader}
+                    />
+                  </ThesisDetailsContext>
                 </YearProfileProvider>
+                <ThesisDetailsDialog
+                  diploma={state.selectedThesis()}
+                  getFileUrl={props.config.getFileUrl}
+                  getSearchAttemptId={state.getSearchAttemptId}
+                  getStatusInfo={state.getStatusInfo}
+                  onSearchPerson={thesisDetails.searchPerson}
+                  onSelect={thesisDetails.select}
+                  returnFocus={thesisDetails.returnFocus}
+                  section={props.config.id}
+                  siblings={state.thesisSiblings()}
+                />
               </SearchQueryProvider>
             </Show>
           </CardContent>
