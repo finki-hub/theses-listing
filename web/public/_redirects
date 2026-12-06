@@ -1,5 +1,6 @@
 # Client-side routes; any other path gets 404.html with a 404 status.
-/mentors /index.html 200
-/masters /index.html 200
-/mentors/ /index.html 200
-/masters/ /index.html 200
+# Rewrite to `/`: a target of `/index.html` makes Pages redirect to `/`.
+/mentors / 200
+/mentors/ / 200
+/masters / 200
+/masters/ / 200
