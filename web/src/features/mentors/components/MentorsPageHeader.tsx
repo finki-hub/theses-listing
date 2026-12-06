@@ -21,10 +21,10 @@ export default function MentorsPageHeader() {
   const { language, setLanguage, t } = useLanguage();
   return (
     <header class="border-b">
-      <div class="container mx-auto grid min-h-16 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 sm:flex sm:h-16 sm:gap-3 sm:py-0">
+      <div class="container mx-auto flex min-h-16 items-center gap-3 py-2 sm:h-16 sm:py-0">
         <img
           alt={t().brand}
-          class="h-12 w-12 shrink-0 object-contain"
+          class="size-10 shrink-0 object-contain sm:size-12"
           height="48"
           src="/logo-header.webp"
           width="48"
@@ -32,7 +32,7 @@ export default function MentorsPageHeader() {
         <h1 class="min-w-0 flex-1 wrap-break-word text-base font-bold leading-tight tracking-tight sm:text-xl">
           {t().appTitle}
         </h1>
-        <div class="col-span-2 ml-auto flex shrink-0 items-center gap-2">
+        <div class="ml-auto flex shrink-0 items-center gap-2">
           <a
             aria-label={t().github}
             class={buttonVariants({ size: 'icon', variant: 'outline' })}

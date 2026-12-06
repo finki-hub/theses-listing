@@ -541,3 +541,17 @@ test('searches for a committee member from thesis details', async ({
   await expect(page).toHaveURL(PERSON_SEARCH_URL);
   await expect(page).not.toHaveURL(THESIS_URL);
 });
+
+test('fits the header on one row', async ({ page }) => {
+  await mockCatalogs(page);
+  await page.goto('/');
+
+  const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+  const theme = await page
+    .getByRole('button', { name: THEME_SYSTEM })
+    .boundingBox();
+  expect(theme && title && Math.abs(theme.y - title.y)).toBeLessThan(
+    title?.height ?? 0,
+  );
+  await expectNoHorizontalScroll(page);
+});
