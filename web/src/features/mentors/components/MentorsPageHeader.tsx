@@ -22,13 +22,18 @@ export default function MentorsPageHeader() {
   return (
     <header class="border-b">
       <div class="container mx-auto flex min-h-16 items-center gap-3 py-2 sm:h-16 sm:py-0">
-        <img
-          alt={t().brand}
-          class="size-10 shrink-0 object-contain sm:size-12"
-          height="48"
-          src="/logo-header.webp"
-          width="48"
-        />
+        <a
+          class="shrink-0"
+          href="https://finki-hub.com"
+        >
+          <img
+            alt={t().brand}
+            class="block size-10 object-contain sm:size-12"
+            height="48"
+            src="/logo-header.webp"
+            width="48"
+          />
+        </a>
         <h1 class="min-w-0 flex-1 wrap-break-word text-base font-bold leading-tight tracking-tight sm:text-xl">
           {t().appTitle}
         </h1>

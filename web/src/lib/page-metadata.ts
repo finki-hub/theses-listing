@@ -25,10 +25,10 @@ const getPageMetadata = (
   return {
     author: t.brand,
     description: strings.metadataDescription,
-    image: `${SITE_URL}/favicon-96x96.png`,
+    image: `${SITE_URL}/og-image.png`,
     language,
     locale: openGraphLocales[language],
-    title: t.appTitle,
+    title: `${strings.cardTitle} · ${t.appTitle}`,
     url: `${SITE_URL}${sectionPaths[section]}`,
   };
 };
