@@ -10,14 +10,20 @@ export type MasterThesis = {
   title: string;
 };
 
-type TableRow = {
+type Fact = {
   label: string;
   value: string;
 };
 
-const ROW_REGEX = /<tr[^>]*>(?<content>[\s\S]*?)<\/tr>/giu;
-const CELL_REGEX = /<td[^>]*>(?<cell>[\s\S]*?)<\/td>/giu;
-const TITLE_REGEX = /<h5[^>]*>(?<heading>[\s\S]*?)<\/h5>/iu;
+// Each thesis is a card: a title, a list of facts (a <dt> label followed by
+// its <dd> value), a description paragraph and a download button.
+const CARD_MARKER = 'class="card thesis-card';
+const CARD_END = '</article>';
+const FACT_REGEX =
+  /<dt[^>]*>(?<label>[\s\S]*?)<\/dt>\s*<dd[^>]*>(?<value>[\s\S]*?)<\/dd>/giu;
+const SPAN_REGEX = /<span[^>]*>(?<span>[\s\S]*?)<\/span>/giu;
+const TITLE_REGEX = /<h2[^>]*>(?<heading>[\s\S]*?)<\/h2>/iu;
+const DESCRIPTION_REGEX = /<\/dl>\s*<p[^>]*>(?<description>[\s\S]*?)<\/p>/iu;
 // Download buttons link to ".../master-thesis/download/{fileId}/text".
 const DOWNLOAD_HREF_REGEX =
   /href="[^"]*\/master-thesis\/download\/(?<fileId>[^"/]+)\/text"/iu;
@@ -79,8 +85,6 @@ const stripHtmlTags = (html: string): string => {
   return text;
 };
 
-// Collapsing whitespace also fuses the student cell's separate
-// <span>index</span> - <span>name</span> spans into "index - name".
 const toText = (html: string): string =>
   decodeEntities(stripHtmlTags(html))
     .replaceAll(HTML_DELIMITER_REGEX, '')
@@ -90,7 +94,7 @@ const toText = (html: string): string =>
 const stripAcademicTitles = (name: string): string =>
   name.replace(ACADEMIC_TITLE_REGEX, '').trim();
 
-// Presentation dates come as "03.07.2026 11:00"; the diplomas listing serves
+// Presentation dates come as "03.12.2026 13:00"; the diplomas listing serves
 // bare dates, so drop the time for parity.
 const stripTimeOfDay = (value: string): string => {
   const separatorIndex = value.indexOf(' ');
@@ -98,74 +102,72 @@ const stripTimeOfDay = (value: string): string => {
   return separatorIndex === -1 ? value : value.slice(0, separatorIndex);
 };
 
-const parseTableRows = (block: string): TableRow[] => {
-  const rows: TableRow[] = [];
+const parseFacts = (block: string): Fact[] =>
+  // eslint-disable-next-line unicorn/prefer-iterator-to-array -- Iterator#toArray() defeats eslint-plugin-regexp's named-group tracing.
+  [...block.matchAll(FACT_REGEX)].map((match) => ({
+    label: toText(match.groups?.label ?? ''),
+    value: match.groups?.value ?? '',
+  }));
 
-  for (const rowMatch of block.matchAll(ROW_REGEX)) {
-    const row = rowMatch.groups?.content ?? '';
-    // eslint-disable-next-line unicorn/prefer-iterator-to-array -- Iterator#toArray() defeats eslint-plugin-regexp's named-group tracing, triggering a false `no-unused-capturing-group` for `cell`.
-    const cells = [...row.matchAll(CELL_REGEX)];
+const getByLabel = (facts: Fact[], label: string): string =>
+  facts.find((fact) => fact.label === label)?.value ?? '';
 
-    if (cells.length >= 2) {
-      rows.push({
-        label: toText(cells[0]?.groups?.cell ?? ''),
-        value: toText(cells[1]?.groups?.cell ?? ''),
-      });
-    }
-  }
+// The texts of a value's spans: the student's index and name, or the
+// presentation's date and time followed by its place.
+const spanTexts = (html: string): string[] =>
+  // eslint-disable-next-line unicorn/prefer-iterator-to-array -- Iterator#toArray() defeats eslint-plugin-regexp's named-group tracing.
+  [...html.matchAll(SPAN_REGEX)].map((match) =>
+    toText(match.groups?.span ?? ''),
+  );
 
-  return rows;
+// The student comes as "<span>index</span> · <span>name</span>"; the API
+// serves "index - name", as before the site's redesign.
+const toStudent = (html: string): string => {
+  const [index, name] = spanTexts(html);
+
+  return index === undefined || name === undefined
+    ? toText(html)
+    : `${index} - ${name}`;
 };
 
-const getByLabel = (rows: TableRow[], label: string): string =>
-  rows.find((row) => row.label.includes(label))?.value ?? '';
-
-const BLOCK_MARKER = 'class="row rounded border m-4';
-
-const findBlockStartIndices = (html: string): number[] => {
-  const indices: number[] = [];
+const findCards = (html: string): string[] => {
+  const cards: string[] = [];
   let searchFrom = 0;
 
   for (;;) {
-    const idx = html.indexOf(BLOCK_MARKER, searchFrom);
-    if (idx === -1) break;
+    const markerIndex = html.indexOf(CARD_MARKER, searchFrom);
+    if (markerIndex === -1) break;
 
-    const divStart = html.lastIndexOf('<div', idx);
-    if (divStart !== -1) {
-      indices.push(divStart);
-    }
+    const start = html.lastIndexOf('<', markerIndex);
+    const endIndex = html.indexOf(CARD_END, markerIndex);
+    const end = endIndex === -1 ? html.length : endIndex + CARD_END.length;
 
-    searchFrom = idx + BLOCK_MARKER.length;
+    cards.push(html.slice(start, end));
+    searchFrom = end;
   }
 
-  return indices;
+  return cards;
 };
 
-export const parseMasterTheses = (html: string): MasterThesis[] => {
-  const blockStarts = findBlockStartIndices(html);
-
-  return blockStarts.map((start, i) => {
-    const end = blockStarts[i + 1] ?? html.length;
-    const block = html.slice(start, end);
-    const rows = parseTableRows(block);
-
-    const titleMatch = TITLE_REGEX.exec(block);
-    const title = titleMatch?.groups?.heading
-      ? toText(titleMatch.groups.heading)
-      : '';
+export const parseMasterTheses = (html: string): MasterThesis[] =>
+  findCards(html).map((card) => {
+    const facts = parseFacts(card);
+    const text = (label: string) => toText(getByLabel(facts, label));
+    const presentation = getByLabel(facts, 'Презентација');
 
     return {
       dateOfPresentation: stripTimeOfDay(
-        getByLabel(rows, 'Датум на презентирање'),
+        spanTexts(presentation)[0] ?? toText(presentation),
       ),
-      description: getByLabel(rows, 'Краток опис'),
-      fileId: DOWNLOAD_HREF_REGEX.exec(block)?.groups?.fileId ?? null,
-      member: stripAcademicTitles(getByLabel(rows, 'Член')),
-      mentor: stripAcademicTitles(getByLabel(rows, 'Ментор')),
-      president: stripAcademicTitles(getByLabel(rows, 'Претседател')),
-      status: getByLabel(rows, 'Статус'),
-      student: getByLabel(rows, 'Студент'),
-      title,
+      description: toText(
+        DESCRIPTION_REGEX.exec(card)?.groups?.description ?? '',
+      ),
+      fileId: DOWNLOAD_HREF_REGEX.exec(card)?.groups?.fileId ?? null,
+      member: stripAcademicTitles(text('Член')),
+      mentor: stripAcademicTitles(text('Ментор')),
+      president: stripAcademicTitles(text('Претседател')),
+      status: text('Статус'),
+      student: toStudent(getByLabel(facts, 'Студент')),
+      title: toText(TITLE_REGEX.exec(card)?.groups?.heading ?? ''),
     };
   });
-};
