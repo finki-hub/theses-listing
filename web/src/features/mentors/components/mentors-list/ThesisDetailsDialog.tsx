@@ -2,7 +2,7 @@ import type { JSX } from '@solidjs/web';
 
 import { Dialog } from '@kobalte/core/dialog';
 import { ChevronLeft, ChevronRight, Link, Search, X } from '@lucide/solid';
-import { createEffect, For, Show } from 'solid-js';
+import { createEffect, createMemo, For, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 
 import type { Diploma } from '@/types';
@@ -116,6 +116,13 @@ const ARROW_OFFSETS: Partial<Record<string, number>> = {
   ArrowRight: 1,
 };
 
+// Plain left and right arrows step through the theses; Shift is left alone
+// for selecting text.
+const getArrowOffset = (event: KeyboardEvent) =>
+  event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+    ? undefined
+    : ARROW_OFFSETS[event.key];
+
 // Previous and next through the mentor's theses, with the current position.
 const ThesisNavigation = (props: {
   index: number;
@@ -174,6 +181,10 @@ const ThesisNavigation = (props: {
 const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
   const { language, t } = useLanguage();
   let body: HTMLDivElement | undefined;
+  // Keeps the last thesis on screen while the dialog animates closed.
+  const shown = createMemo<Diploma | null>(
+    (previous) => props.diploma ?? previous ?? null,
+  );
 
   const position = () =>
     props.diploma === null ? -1 : props.siblings.indexOf(props.diploma);
@@ -202,7 +213,7 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
       <Dialog.Portal>
         <Dialog.Overlay class="fixed inset-0 z-50 bg-black/50 data-expanded:animate-in data-expanded:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <div class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-          <Show when={props.diploma}>
+          <Show when={shown()}>
             {(diploma) => {
               // For master's theses member1 is the committee chair (see api.ts).
               const members = () =>
@@ -224,8 +235,7 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                     target.focus();
                   }}
                   onKeyDown={(event) => {
-                    if (event.altKey || event.ctrlKey || event.metaKey) return;
-                    const offset = ARROW_OFFSETS[event.key];
+                    const offset = getArrowOffset(event);
                     if (offset !== undefined) step(offset);
                   }}
                 >

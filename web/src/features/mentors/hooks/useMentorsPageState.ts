@@ -176,9 +176,19 @@ const createThesisSelection = (options: {
   initialKey: string;
 }) => {
   const [thesisKey, setThesisKey] = createSignal(options.initialKey);
-  const selectedThesis = createMemo(
-    () => findThesisByKey(options.diplomas() ?? [], thesisKey()) ?? null,
-  );
+  // The thesis picked in the list wins over the key, which two theses can
+  // share; the key alone only resolves links.
+  const [picked, setPicked] = createSignal<Diploma | null>(null);
+  const selectedThesis = createMemo(() => {
+    const key = thesisKey();
+    const diplomas = options.diplomas() ?? [];
+    const thesis = picked();
+    return thesis !== null &&
+      getThesisKey(thesis) === key &&
+      diplomas.includes(thesis)
+      ? thesis
+      : (findThesisByKey(diplomas, key) ?? null);
+  });
   // The mentor's theses under the current filters, to step through in order.
   const thesisSiblings = createMemo(() => {
     const thesis = selectedThesis();
@@ -191,6 +201,7 @@ const createThesisSelection = (options: {
     return siblings?.includes(thesis) ? siblings : [thesis];
   });
   const openThesis = (thesis: Diploma | null) => {
+    setPicked(() => thesis);
     setThesisKey(thesis === null ? '' : getThesisKey(thesis));
   };
   return {

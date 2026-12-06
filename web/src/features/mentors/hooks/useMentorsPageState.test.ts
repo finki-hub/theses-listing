@@ -627,6 +627,53 @@ const defineCleanupAndRetainedSelectionTests = () => {
   });
 };
 
+const defineThesisSelectionTests = () => {
+  it('shows the clicked thesis even when another shares its key', async () => {
+    vi.useFakeTimers();
+    stubBrowserLocation('');
+    const first = { ...DIPLOMA, fileId: 'first' };
+    const second = {
+      ...DIPLOMA,
+      dateOfSubmission: '01.10.2026',
+      fileId: 'second',
+    };
+    const state = createTestState(() =>
+      Promise.resolve(createCatalogResult([first, second])),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+
+    state.openThesis(second);
+    flush();
+    expect(state.selectedThesis()).toBe(second);
+
+    state.openThesis(null);
+    flush();
+    expect(state.selectedThesis()).toBeNull();
+  });
+
+  it('opens a linked thesis once loaded and drops an unknown one', async () => {
+    vi.useFakeTimers();
+    stubBrowserLocation('');
+    const state = createTestState(() =>
+      Promise.resolve(createCatalogResult([DIPLOMA])),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+
+    state.openThesis(DIPLOMA);
+    flush();
+    const key = state.urlKey();
+    state.openThesis(null);
+    state.selectThesisKey(key);
+    flush();
+    expect(state.selectedThesis()).toBe(DIPLOMA);
+
+    state.selectThesisKey('missing');
+    flush();
+    expect(state.selectedThesis()).toBeNull();
+    expect(state.urlKey()).toBe('');
+  });
+};
+
 describe('useMentorsPageState', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -638,4 +685,5 @@ describe('useMentorsPageState', () => {
   defineCatalogRetryAndSearchAttemptTests();
   defineRefreshSearchCausalityTests();
   defineCleanupAndRetainedSelectionTests();
+  defineThesisSelectionTests();
 });

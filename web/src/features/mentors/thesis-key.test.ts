@@ -1,40 +1,50 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Diploma } from '@/types';
+
 import { findThesisByKey, getThesisKey } from './thesis-key';
 
 const KEY_REGEX = /^[\da-z]+$/u;
 
-const thesis = { student: 'Иван Стојанов', title: 'Path planning' };
+const thesis = {
+  mentor: 'Ана Петровска',
+  student: 'Иван Стојанов',
+  title: 'Path planning',
+};
+
+const toDiploma = (entry: typeof thesis): Diploma => ({
+  ...entry,
+  dateOfSubmission: '',
+  description: '',
+  fileId: null,
+  member1: '',
+  member2: '',
+  status: '',
+});
 
 describe('thesis keys', () => {
   it('is stable and ignores surrounding whitespace', () => {
     expect(getThesisKey(thesis)).toBe(
-      getThesisKey({ student: ' Иван Стојанов ', title: 'Path planning ' }),
+      getThesisKey({
+        mentor: ' Ана Петровска',
+        student: ' Иван Стојанов ',
+        title: 'Path planning ',
+      }),
     );
     expect(getThesisKey(thesis)).toMatch(KEY_REGEX);
   });
 
-  it('tells theses apart by student and title', () => {
-    expect(getThesisKey(thesis)).not.toBe(
-      getThesisKey({ ...thesis, title: 'Path planning 2' }),
-    );
-    expect(getThesisKey(thesis)).not.toBe(
-      getThesisKey({ ...thesis, student: 'Ана' }),
-    );
+  it('tells theses apart by student, title and mentor', () => {
+    const key = getThesisKey(thesis);
+
+    expect(getThesisKey({ ...thesis, title: 'Path planning 2' })).not.toBe(key);
+    expect(getThesisKey({ ...thesis, student: 'Ана' })).not.toBe(key);
+    expect(getThesisKey({ ...thesis, mentor: 'Марко Николов' })).not.toBe(key);
   });
 
   it('finds a thesis by its key', () => {
-    const other = { student: 'Ана', title: 'Other' };
-    const list = [other, thesis].map((entry) => ({
-      ...entry,
-      dateOfSubmission: '',
-      description: '',
-      fileId: null,
-      member1: '',
-      member2: '',
-      mentor: 'M',
-      status: '',
-    }));
+    const other = { ...thesis, student: 'Ана', title: 'Other' };
+    const list = [other, thesis].map(toDiploma);
 
     expect(findThesisByKey(list, getThesisKey(thesis))?.title).toBe(
       thesis.title,

@@ -475,6 +475,12 @@ test('steps through theses and links to one', async ({ context, page }) => {
   await expect(page).toHaveURL(THESIS_URL);
 
   const first = await dialog.getByRole('heading', { level: 2 }).textContent();
+  // Shift + arrow selects text rather than switching theses.
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(dialog.getByRole('heading', { level: 2 })).toHaveText(
+    first ?? '',
+  );
   const step = (await dialog
     .getByRole('button', { name: 'Next thesis' })
     .isEnabled())

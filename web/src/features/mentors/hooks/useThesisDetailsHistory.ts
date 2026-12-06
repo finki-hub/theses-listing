@@ -20,6 +20,8 @@ export const useThesisDetailsHistory = (state: ThesisState) => {
   // Whether the open dialog sits on an entry this page pushed; a dialog opened
   // from a link has nothing of ours to go back to.
   let pushed = false;
+  // Runs once a close that went back has landed on the entry below.
+  let afterClose: (() => void) | undefined;
   // The dialog has no Kobalte trigger, so it hands focus back to the opener.
   let opener: HTMLElement | undefined;
 
@@ -28,8 +30,12 @@ export const useThesisDetailsHistory = (state: ThesisState) => {
   createEffect(
     () => new URLSearchParams(location.search).get('thesis') ?? '',
     (key) => {
-      if (key === '') pushed = false;
       state.selectThesisKey(key);
+      if (key !== '') return;
+      pushed = false;
+      const after = afterClose;
+      afterClose = undefined;
+      after?.();
     },
   );
 
@@ -40,19 +46,9 @@ export const useThesisDetailsHistory = (state: ThesisState) => {
       return;
     }
 
-    pushed = false;
-    if (after) {
-      // Run once the router has settled on the entry below, so whatever
-      // `after` writes to the URL lands there.
-      addEventListener(
-        'popstate',
-        () => {
-          queueMicrotask(after);
-        },
-        { once: true },
-      );
-    }
-
+    // The router's location change runs it, so whatever `after` writes to
+    // the URL lands on the entry below.
+    afterClose = after;
     history.back();
   };
 
@@ -60,6 +56,7 @@ export const useThesisDetailsHistory = (state: ThesisState) => {
     close,
     open: (thesis: Diploma, trigger: HTMLElement) => {
       opener = trigger;
+      afterClose = undefined;
       const params = new URLSearchParams(globalThis.location.search);
       params.set('thesis', getThesisKey(thesis));
       if (!pushed) {
