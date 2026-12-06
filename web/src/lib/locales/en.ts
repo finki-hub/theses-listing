@@ -44,6 +44,7 @@ export const en = {
   search: 'Search',
   searchPerson: 'Search for “{name}”',
   searchPlaceholder: 'Search by mentor, title, student, committee or status…',
+  searchPlaceholderShort: 'Mentor, title, student…',
   sectionNavigation: 'Thesis type',
   sections: {
     diplomas: {

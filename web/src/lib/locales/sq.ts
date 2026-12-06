@@ -47,6 +47,7 @@ export const sq = {
   searchPerson: 'Kërko „{name}“',
   searchPlaceholder:
     'Kërko sipas mentorit, titullit, studentit, komisionit ose statusit…',
+  searchPlaceholderShort: 'Mentor, titull, student…',
   sectionNavigation: 'Lloji i punimit',
   sections: {
     diplomas: {

@@ -47,6 +47,7 @@ export const mk = {
   searchPerson: 'Пребарај „{name}“',
   searchPlaceholder:
     'Пребарувај по ментор, наслов, студент, комисија или статус…',
+  searchPlaceholderShort: 'Ментор, наслов, студент…',
   sectionNavigation: 'Вид на труд',
   sections: {
     diplomas: {

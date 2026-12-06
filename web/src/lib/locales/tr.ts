@@ -46,6 +46,7 @@ export const tr = {
   search: 'Ara',
   searchPerson: '“{name}” için ara',
   searchPlaceholder: 'Danışman, başlık, öğrenci, jüri veya duruma göre ara…',
+  searchPlaceholderShort: 'Danışman, başlık, öğrenci…',
   sectionNavigation: 'Tez türü',
   sections: {
     diplomas: {
