@@ -38,6 +38,12 @@ const thesis: Diploma = {
   title: 'Оригинален наслов',
 };
 
+const sectionTitle = (
+  language: keyof typeof translations,
+  section: 'diplomas' | 'masters',
+) =>
+  `${translations[language].sections[section].cardTitle} · ${translations[language].appTitle}`;
+
 describe('localization', () => {
   it('reads the destination route state instead of the previous section URL', () => {
     vi.stubGlobal('location', { search: '?q=old&status=old&mentor=old' });
@@ -175,13 +181,13 @@ describe('localization', () => {
     const source = await readFile('index.html', 'utf8');
     const html = localizeHtml(source);
     expect(html).toContain('<html lang="mk">');
-    expect(html).toContain(`<title>${translations.mk.appTitle}</title>`);
+    expect(html).toContain(`<title>${sectionTitle('mk', 'diplomas')}</title>`);
     expect(html).not.toContain('__LOCALIZED_');
     expect(html).toContain(
       '<link rel="canonical" href="https://theses.finki-hub.com/" />',
     );
     expect(html).toContain(
-      'content="https://theses.finki-hub.com/favicon-96x96.png"',
+      'content="https://theses.finki-hub.com/og-image.png"',
     );
   });
 
@@ -199,7 +205,7 @@ describe('localization', () => {
     };
     updatePageMetadata('sq', 'masters', page as unknown as Document);
     expect(page.documentElement.lang).toBe('sq');
-    expect(page.title).toBe(translations.sq.appTitle);
+    expect(page.title).toBe(sectionTitle('sq', 'masters'));
     expect(tags.get('meta[property="og:locale"]')).toBe('sq_AL');
     expect(tags.get('meta[name="description"]')).toBe(
       translations.sq.sections.masters.metadataDescription,
@@ -217,7 +223,7 @@ describe('localization', () => {
     expect(tags.get('link[rel="canonical"]')).toBe(
       'https://theses.finki-hub.com/',
     );
-    expect(page.title).toBe(translations.sq.appTitle);
+    expect(page.title).toBe(sectionTitle('sq', 'diplomas'));
   });
 
   it('continues when browser storage is blocked', () => {
