@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "finki-auth": "^3.0.0",
+    "finki-auth": "^4.0.1",
     "hono": "^4.13.23",
     "theses-listing-shared": "0.0.0"
   },
