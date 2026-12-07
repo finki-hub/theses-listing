@@ -6,7 +6,7 @@
     "@solidjs/router": "^2.0.1",
     "@solidjs/web": "2.0.4",
     "clsx": "^2.1.1",
-    "posthog-js": "^1.456.3",
+    "posthog-js": "^1.457.10",
     "simple-icons": "^16.39.0",
     "solid-js": "2.0.4",
     "solid-sonner": "^1.0.0",
