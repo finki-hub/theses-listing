@@ -8,7 +8,7 @@
     "clsx": "^2.1.1",
     "posthog-js": "^1.457.11",
     "simple-icons": "^16.40.0",
-    "solid-js": "2.0.4",
+    "solid-js": "2.0.5",
     "solid-sonner": "^1.0.0",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
