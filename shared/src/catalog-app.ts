@@ -50,7 +50,7 @@ const validate = <
       return c.json({ error: errorMessage }, 400);
     }
 
-    // eslint-disable-next-line consistent-return, no-useless-return, sonarjs/no-redundant-jump -- Returning no response tells zValidator to continue to the route handler.
+    // eslint-disable-next-line @typescript-eslint/consistent-return, no-useless-return, sonarjs/no-redundant-jump -- Returning no response tells zValidator to continue to the route handler.
     return;
   });
 
@@ -63,7 +63,9 @@ export const createCatalogApp = <Item>(
     ...(options.download ? [options.download.path] : []),
   ];
 
-  const app = new Hono<CatalogWorkerEnv>()
+  const app = new Hono<CatalogWorkerEnv>();
+
+  app
     .onError((err, c) => {
       const isAuthError = err.message === casAuthErrorMessage;
 
