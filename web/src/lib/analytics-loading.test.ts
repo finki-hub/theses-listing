@@ -2,14 +2,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
 const posthog = vi.hoisted(() => ({
-  capture:
-    vi.fn<
-      (
-        event: string,
-        properties?: object,
-        options?: { timestamp?: Date },
-      ) => void
-    >(),
+  capture: vi.fn<
+    (
+      event: string,
+      // eslint-disable-next-line unicorn/prefer-options-parameter -- Mirrors PostHog's capture signature.
+      properties?: object,
+      options?: { timestamp?: Date },
+    ) => void
+  >(),
   init: vi.fn(),
 }));
 
