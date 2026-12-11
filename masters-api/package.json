@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "finki-auth": "^4.0.1",
-    "hono": "^4.13.23",
+    "hono": "^5.0.0",
     "theses-listing-shared": "0.0.0"
   },
   "devDependencies": {
