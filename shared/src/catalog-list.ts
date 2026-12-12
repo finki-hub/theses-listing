@@ -1,3 +1,4 @@
+import type { KVNamespace } from '@cloudflare/workers-types';
 import type { Context } from 'hono';
 
 import { type AuthManager, casAuthErrorMessage } from './auth.js';
@@ -51,6 +52,94 @@ const createStaleCacheKey = (cacheKey: string): string => {
 
   return staleUrl.href;
 };
+
+// One copy for every data center, unlike the edge cache, and it never expires.
+// A copy younger than this is not rewritten, to stay far below KV's write limit.
+const KV_REFRESH_MS = 6 * 60 * 60 * 1_000;
+
+const kvKeys = (cacheKey: string) => ({
+  body: `catalog:${cacheKey}`,
+  updatedAt: `catalog:${cacheKey}:updated-at`,
+});
+
+type KvCopy = {
+  readonly body: string;
+  readonly cacheKey: string;
+  readonly kv: KVNamespace;
+  readonly updatedAt: string;
+};
+
+const saveToKv = async ({
+  body,
+  cacheKey,
+  kv,
+  updatedAt,
+}: KvCopy): Promise<void> => {
+  const keys = kvKeys(cacheKey);
+  const savedAt = await kv.get(keys.updatedAt);
+
+  if (
+    savedAt !== null &&
+    // eslint-disable-next-line unicorn/prefer-temporal -- Temporal is not available in the target Workers runtime.
+    Date.parse(updatedAt) - Date.parse(savedAt) < KV_REFRESH_MS
+  ) {
+    return;
+  }
+
+  await kv.put(keys.body, body);
+  await kv.put(keys.updatedAt, updatedAt);
+};
+
+// A failed save only costs the next outage its fallback, so it is logged, not thrown.
+const saveCopy = async (copy: KvCopy, service: string): Promise<void> => {
+  try {
+    await saveToKv(copy);
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        ...telemetryMetadata(),
+        error: error instanceof Error ? error.name : 'unknown',
+        event: 'catalog_kv_save_failed',
+        service,
+      }),
+    );
+  }
+};
+
+const readFromKv = async (
+  kv: KVNamespace | undefined,
+  cacheKey: string,
+): Promise<Response | undefined> => {
+  if (kv === undefined) {
+    return undefined;
+  }
+
+  const keys = kvKeys(cacheKey);
+  const [body, updatedAt] = await Promise.all([
+    kv.get(keys.body),
+    kv.get(keys.updatedAt),
+  ]);
+
+  if (body === null) {
+    return undefined;
+  }
+
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'application/json; charset=UTF-8',
+      ...(updatedAt !== null && { 'X-Data-Updated-At': updatedAt }),
+    },
+  });
+};
+
+// The edge cache's last good copy, or else the one in KV.
+const lastGoodResponse = async (
+  c: Context<CatalogWorkerEnv>,
+  cacheKey: string,
+  staleCacheKey: string,
+): Promise<Response | undefined> =>
+  (await caches.default.match(staleCacheKey)) ??
+  (await readFromKv(c.env.CATALOG_KV, cacheKey));
 
 const fetchItemsWithDeadline = async <Item>(
   options: CatalogListOptions<Item>,
@@ -150,7 +239,11 @@ export const handleCatalogList = async <Item>(
         },
       });
 
-      const staleResponse = await cache.match(staleCacheKey);
+      const staleResponse = await lastGoodResponse(
+        c,
+        options.cacheKey,
+        staleCacheKey,
+      );
 
       if (staleResponse) {
         c.set('catalog', {
@@ -173,6 +266,24 @@ export const handleCatalogList = async <Item>(
 
     c.set('catalog', { cacheHit: false, resultCount: items.length });
 
+    // eslint-disable-next-line unicorn/prefer-temporal -- Temporal is not available in the target Workers runtime.
+    const updatedAt = new Date().toISOString();
+    const kv = c.env.CATALOG_KV;
+
+    if (kv !== undefined) {
+      c.executionCtx.waitUntil(
+        saveCopy(
+          {
+            body: JSON.stringify(items),
+            cacheKey: options.cacheKey,
+            kv,
+            updatedAt,
+          },
+          options.analytics.service,
+        ),
+      );
+    }
+
     return createCachedJsonResponse({
       cache,
       cacheKey: options.cacheKey,
@@ -180,12 +291,15 @@ export const handleCatalogList = async <Item>(
       staleCacheKey,
       staleTtlSeconds: options.staleTtlSeconds,
       ttlSeconds: options.ttlSeconds,
-      // eslint-disable-next-line unicorn/prefer-temporal -- Temporal is not available in the target Workers runtime.
-      updatedAt: new Date().toISOString(),
+      updatedAt,
       value: items,
     });
   } catch (error) {
-    const staleResponse = await cache.match(staleCacheKey);
+    const staleResponse = await lastGoodResponse(
+      c,
+      options.cacheKey,
+      staleCacheKey,
+    );
 
     if (staleResponse) {
       const reason = getErrorReason(error);

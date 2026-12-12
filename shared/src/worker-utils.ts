@@ -1,3 +1,4 @@
+import type { KVNamespace } from '@cloudflare/workers-types';
 import type { Context, MiddlewareHandler } from 'hono';
 
 import { AuthManager } from './auth.js';
@@ -16,6 +17,8 @@ export type AnalyticsConfig = {
 export type CatalogBindings = {
   CAS_PASSWORD: string;
   CAS_USERNAME: string;
+  // The last good list, kept for as long as the upstream is down.
+  CATALOG_KV?: KVNamespace;
   POSTHOG_HOST: string;
   POSTHOG_KEY: string;
 };
