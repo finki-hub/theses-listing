@@ -201,3 +201,99 @@ describe('catalog list resilience', () => {
     ]);
   });
 });
+
+class MemoryKv {
+  public readonly puts: string[] = [];
+  private readonly values = new Map<string, string>();
+
+  public get(key: string): Promise<null | string> {
+    return Promise.resolve(this.values.get(key) ?? null);
+  }
+
+  public put(key: string, value: string): Promise<void> {
+    this.puts.push(key);
+    this.values.set(key, value);
+
+    return Promise.resolve();
+  }
+}
+
+const requestWith = async (
+  app: ReturnType<typeof createTestApp>,
+  kv: MemoryKv,
+) => {
+  const backgroundTasks: Array<Promise<unknown>> = [];
+  const response = await app.request(
+    CACHE_KEY,
+    undefined,
+    { ...ENV, CATALOG_KV: kv },
+    {
+      passThroughOnException: () => {},
+      props: {},
+      waitUntil: (promise: Promise<unknown>) => {
+        backgroundTasks.push(promise);
+      },
+    },
+  );
+  await Promise.all(backgroundTasks);
+
+  return response;
+};
+
+describe('catalog list with a KV copy', () => {
+  let cache: MemoryCache;
+
+  beforeEach(() => {
+    cache = new MemoryCache();
+    vi.stubGlobal('caches', { default: cache });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('serves the KV copy when the edge cache has none and the upstream fails', async () => {
+    // Given
+    const kv = new MemoryKv();
+    const fresh = [{ title: 'Saved diploma' }];
+    await requestWith(
+      createTestApp(() => Promise.resolve(fresh)),
+      kv,
+    );
+    cache = new MemoryCache();
+    vi.stubGlobal('caches', { default: cache });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    // When
+    const response = await requestWith(
+      createTestApp(() => {
+        throw new CatalogUpstreamResponseError(503);
+      }),
+      kv,
+    );
+
+    // Then
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Data-Stale')).toBe('true');
+    expect(response.headers.get('X-Data-Updated-At')).not.toBeNull();
+    await expect(response.json()).resolves.toEqual(fresh);
+  });
+
+  it('does not rewrite a recent KV copy', async () => {
+    // Given
+    const kv = new MemoryKv();
+    const app = createTestApp(() =>
+      Promise.resolve([{ title: 'Saved diploma' }]),
+    );
+    await requestWith(app, kv);
+    cache = new MemoryCache();
+    vi.stubGlobal('caches', { default: cache });
+
+    // When
+    await requestWith(app, kv);
+
+    // Then
+    expect(kv.puts).toHaveLength(2);
+  });
+});

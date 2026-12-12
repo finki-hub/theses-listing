@@ -11,6 +11,11 @@ command = "node ../scripts/build-revision.mjs"
 # POSTHOG_KEY is supplied at deploy (e.g. `wrangler secret put POSTHOG_KEY`) to enable analytics; absent = off.
 POSTHOG_HOST = "https://eu.i.posthog.com"
 
+# The last good list, served for as long as FINKI is down.
+[[kv_namespaces]]
+binding = "CATALOG_KV"
+id = "45b7b1f0f2cf4b0192af000de5fd71d6"
+
 [placement]
 mode = "smart"
 
