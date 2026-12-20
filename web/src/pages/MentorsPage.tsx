@@ -3,6 +3,7 @@ import { useLocation } from '@solidjs/router';
 import { createEffect, Show, untrack } from 'solid-js';
 
 import BackToTop from '@/components/BackToTop';
+import { Footer } from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -218,6 +219,7 @@ export default function MentorsPage(props: MentorsPageProps) {
           </CardContent>
         </Card>
       </main>
+      <Footer />
 
       <BackToTop />
     </div>
