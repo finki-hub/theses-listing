@@ -22,8 +22,13 @@ const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
+const SECTIONS: ReadonlySet<unknown> = new Set([
+  'diplomas',
+  'doctoral',
+  'masters',
+]);
 const hasValidSection = (input: Record<string, unknown>) =>
-  input['section'] === 'diplomas' || input['section'] === 'masters';
+  SECTIONS.has(input['section']);
 
 const isAllowedString = (
   value: unknown,

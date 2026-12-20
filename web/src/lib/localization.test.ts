@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { SectionId } from '@/features/mentors/section';
 import type { Diploma } from '@/types';
 
 import { getInitialMentorsPageState } from '@/features/mentors/query-state';
@@ -40,7 +41,7 @@ const thesis: Diploma = {
 
 const sectionTitle = (
   language: keyof typeof translations,
-  section: 'diplomas' | 'masters',
+  section: SectionId,
 ) =>
   `${translations[language].sections[section].cardTitle} · ${translations[language].appTitle}`;
 
@@ -126,7 +127,7 @@ describe('localization', () => {
   });
 
   it('provides searchable translations for every known source status', () => {
-    for (const section of ['diplomas', 'masters'] as const) {
+    for (const section of ['diplomas', 'doctoral', 'masters'] as const) {
       const entries = Object.entries(statusTranslations[section]);
       for (const [source, labels] of entries) {
         expect(getStatusLabel(source, section, 'mk')).toBe(source);

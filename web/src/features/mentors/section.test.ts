@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIPLOMAS_SECTION, getStatusInfo, MASTERS_SECTION } from './section';
+import { DOCTORAL_STATUS } from './api';
+import {
+  DIPLOMAS_SECTION,
+  DOCTORAL_SECTION,
+  getStatusInfo,
+  MASTERS_SECTION,
+} from './section';
 
 describe('getStatusInfo', () => {
   it('marks in-progress diploma stages', () => {
@@ -43,5 +49,11 @@ describe('getStatusInfo', () => {
       getStatusInfo(MASTERS_SECTION, '24. Магистерската е завршена.').tone,
     ).toBe('complete');
     expect(getStatusInfo(MASTERS_SECTION, '').tone).toBe('unknown');
+  });
+
+  it('marks every doctoral dissertation as complete', () => {
+    expect(getStatusInfo(DOCTORAL_SECTION, DOCTORAL_STATUS).tone).toBe(
+      'complete',
+    );
   });
 });

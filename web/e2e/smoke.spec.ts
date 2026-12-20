@@ -13,6 +13,7 @@ const ANA = 'Ana Petrovska';
 const MARKO = 'Marko Nikolov';
 const ROBOTS = 'Path planning for warehouse robots';
 const MASTERS_TAB = 'Master’s theses';
+const DOCTORAL_TAB = 'Doctoral dissertations';
 
 const EXPANDED_MENTOR_URL = /mentor=Ana\+Petrovska/u;
 const SEARCH_URL = /q=lossless/u;
@@ -22,6 +23,7 @@ const COMPLETED_URL = /status=tone%3Acomplete/u;
 const MASTERS_PATH = /\/masters$/u;
 const MASTERS_URL = /\/masters\?q=medical/u;
 const MASTERS_YEAR_URL = /\/masters\?year=2025/u;
+const DOCTORAL_URL = /\/doctoral\?q=traffic/u;
 const YEAR_URL = /year=2019/u;
 const IN_PROGRESS_URL = /sort=inProgress/u;
 const RECENT_URL = /year=recent/u;
@@ -127,6 +129,25 @@ test('switches to master’s theses and keeps the search', async ({ page }) => {
     page.getByText('Language models for medical records'),
   ).toBeVisible();
   await expect(page.getByText('Step 13 of 24').first()).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});
+
+test('switches to doctoral dissertations and keeps the search', async ({
+  page,
+}) => {
+  await mockCatalogs(page);
+  await page.goto('/?q=traffic');
+
+  await page.getByRole('link', { name: DOCTORAL_TAB }).click();
+
+  await expect(page).toHaveURL(DOCTORAL_URL);
+  await expect(page.getByRole('link', { name: DOCTORAL_TAB })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(
+    page.getByText('Graph neural networks for traffic forecasting').first(),
+  ).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
 

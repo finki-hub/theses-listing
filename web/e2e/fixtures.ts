@@ -1,12 +1,19 @@
 import type { Page } from '@playwright/test';
 import type { z } from 'zod';
 
-import type { Diploma, masterThesisSchema } from '../src/types';
+import type {
+  Diploma,
+  doctoralDissertationSchema,
+  masterThesisSchema,
+} from '../src/types';
 
 import {
   DIPLOMAS_LIST_URL,
+  DOCTORAL_LIST_URL,
   MASTERS_LIST_URL,
 } from '../src/features/mentors/constants';
+
+const GORAN = 'Goran Iliev';
 
 // Small, made-up catalogs: enough to exercise search, the state filter,
 // expansion and both sections without depending on the live APIs.
@@ -15,7 +22,7 @@ const robotsThesis: Diploma = {
   description: 'A study of path planning for warehouse robots.',
   fileId: 'file-1',
   member1: 'Elena Trajkovska',
-  member2: 'Goran Iliev',
+  member2: GORAN,
   mentor: 'Ana Petrovska',
   status: 'Одбрана',
   student: 'Ivan Stojanov',
@@ -29,7 +36,7 @@ export const diplomas: Diploma[] = [
     description: 'A mobile app for planning trips.',
     fileId: null,
     member1: 'Elena Trajkovska',
-    member2: 'Goran Iliev',
+    member2: GORAN,
     mentor: 'Ana Petrovska',
     status: 'Пријава',
     student: 'Maja Kostova',
@@ -40,7 +47,7 @@ export const diplomas: Diploma[] = [
     description: 'Comparing compression codecs.',
     fileId: null,
     member1: 'Ana Petrovska',
-    member2: 'Goran Iliev',
+    member2: GORAN,
     mentor: 'Marko Nikolov',
     status: 'Откажана',
     student: 'Petar Ristov',
@@ -53,7 +60,7 @@ export const masters: Array<z.infer<typeof masterThesisSchema>> = [
     dateOfPresentation: '11.11.2026',
     description: 'Language models for medical text.',
     fileId: null,
-    member: 'Goran Iliev',
+    member: GORAN,
     mentor: 'Elena Trajkovska',
     president: 'Ana Petrovska',
     status: '13. Додавање точка за ННС за предлог на комисија.',
@@ -61,6 +68,18 @@ export const masters: Array<z.infer<typeof masterThesisSchema>> = [
     title: 'Language models for medical records',
   },
 ];
+
+/* eslint-disable camelcase -- Directus field names. */
+export const doctoral: Array<z.infer<typeof doctoralDissertationSchema>> = [
+  {
+    mentor_name: GORAN,
+    presented: '2024-06-14',
+    student_name: 'Vesna Dimova',
+    title: 'Graph neural networks for traffic forecasting',
+    title_en: 'Graph neural networks for traffic forecasting (EN)',
+  },
+];
+/* eslint-enable camelcase -- Re-enable after the Directus fixture. */
 
 const jsonResponse = (body: unknown) => ({
   body: JSON.stringify(body),
@@ -87,6 +106,7 @@ export const mockCatalogs = async (
   page: Page,
   options: {
     diplomas?: Diploma[];
+    doctoral?: typeof doctoral;
     failDiplomasOnce?: boolean;
     masters?: typeof masters;
   } = {},
@@ -109,6 +129,9 @@ export const mockCatalogs = async (
   });
   await page.route(MASTERS_LIST_URL, async (route) => {
     await route.fulfill(jsonResponse(masterCatalog));
+  });
+  await page.route(DOCTORAL_LIST_URL, async (route) => {
+    await route.fulfill(jsonResponse({ data: options.doctoral ?? doctoral }));
   });
 };
 

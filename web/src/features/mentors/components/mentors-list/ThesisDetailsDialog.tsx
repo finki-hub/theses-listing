@@ -177,6 +177,13 @@ const ThesisNavigation = (props: {
   );
 };
 
+// Doctoral dissertations carry their English title as the description
+// (see api.ts).
+const descriptionLabel = (
+  strings: ReturnType<ReturnType<typeof useLanguage>['t']>,
+  section: SectionId,
+) => (section === 'doctoral' ? strings.englishTitle : strings.abstract);
+
 // Everything known about one thesis, in a modal over the list.
 const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
   const { language, t } = useLanguage();
@@ -347,7 +354,7 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                     <Show when={abstract().length > 0}>
                       <section class="mt-2 border-t pt-4">
                         <h3 class="text-xs font-medium text-muted-foreground">
-                          {t().abstract}
+                          {descriptionLabel(t(), props.section)}
                         </h3>
                         <p
                           class="mt-2 text-sm leading-relaxed whitespace-pre-line text-foreground/90"

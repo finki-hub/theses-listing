@@ -1,6 +1,8 @@
 /* eslint-disable camelcase -- PostHog event contract. */
 import { type Accessor, createEffect, onCleanup } from 'solid-js';
 
+import type { SectionId } from '@/features/mentors/section';
+
 import { captureAnalytics } from './analytics';
 
 export type SearchIntent = {
@@ -15,7 +17,7 @@ type SearchAnalyticsOptions = {
   readonly count: Accessor<number>;
   readonly intent: Accessor<SearchIntent>;
   readonly ready: Accessor<boolean>;
-  readonly section: 'diplomas' | 'masters';
+  readonly section: SectionId;
 };
 
 type Trigger =

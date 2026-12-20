@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Diploma } from '@/types';
 
-import { fetchDiplomas } from './api';
+import {
+  DOCTORAL_STATUS,
+  fetchDiplomas,
+  fetchDoctoralDissertations,
+} from './api';
 
 const DIPLOMA: Diploma = {
   dateOfSubmission: '13.09.2026',
@@ -48,3 +52,73 @@ describe('catalog API metadata', () => {
     });
   });
 });
+
+/* eslint-disable camelcase -- Directus field names. */
+describe('fetchDoctoralDissertations', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('normalizes data API rows into defended theses', async () => {
+    // Given
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          Response.json({
+            data: [
+              {
+                mentor_name: 'Ментор',
+                presented: '2012-05-17',
+                student_name: 'Кандидат',
+                title: 'Наслов',
+                title_en: 'Title',
+              },
+              {
+                mentor_name: null,
+                presented: '2013-01-02',
+                student_name: 'Друг кандидат',
+                title: null,
+                title_en: 'English only',
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+
+    // When
+    const result = await fetchDoctoralDissertations();
+
+    // Then
+    expect(result).toEqual({
+      items: [
+        {
+          dateOfSubmission: '17.05.2012',
+          description: 'Title',
+          fileId: null,
+          member1: '',
+          member2: '',
+          mentor: 'Ментор',
+          status: DOCTORAL_STATUS,
+          student: 'Кандидат',
+          title: 'Наслов',
+        },
+        {
+          dateOfSubmission: '02.01.2013',
+          description: 'English only',
+          fileId: null,
+          member1: '',
+          member2: '',
+          mentor: '',
+          status: DOCTORAL_STATUS,
+          student: 'Друг кандидат',
+          title: 'English only',
+        },
+      ],
+      stale: false,
+      updatedAt: null,
+    });
+  });
+});
+/* eslint-enable camelcase -- Re-enable after the Directus fixtures. */

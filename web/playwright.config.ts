@@ -23,6 +23,7 @@ export default defineConfig({
     // built app and the mocks always agree.
     env: {
       VITE_DIPLOMAS_API_URL: '',
+      VITE_DOCTORAL_API_URL: '',
       VITE_MASTERS_API_URL: '',
     },
     reuseExistingServer: !process.env['CI'],

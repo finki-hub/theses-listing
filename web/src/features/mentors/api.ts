@@ -3,10 +3,15 @@ import { z } from 'zod';
 import {
   type Diploma,
   diplomasResponseSchema,
+  doctoralResponseSchema,
   mastersResponseSchema,
 } from '@/types';
 
-import { DIPLOMAS_LIST_URL, MASTERS_LIST_URL } from './constants';
+import {
+  DIPLOMAS_LIST_URL,
+  DOCTORAL_LIST_URL,
+  MASTERS_LIST_URL,
+} from './constants';
 
 const UPDATED_AT_SCHEMA = z.iso.datetime();
 
@@ -61,5 +66,47 @@ export const fetchMasterTheses = async (): Promise<CatalogResult> => {
       title: thesis.title,
     })),
     ...getCatalogMetadata(response),
+  };
+};
+
+// Every listed dissertation has been defended; the data API keeps no status,
+// so they all carry this one.
+export const DOCTORAL_STATUS = 'Одбранета';
+
+const ISO_DATE_REGEX = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u;
+
+// The data API writes dates as YYYY-MM-DD; the app reads DD.MM.YYYY.
+const toCatalogDate = (date: string): string => {
+  const groups = ISO_DATE_REGEX.exec(date.trim())?.groups;
+  return groups
+    ? `${groups['day'] ?? ''}.${groups['month'] ?? ''}.${groups['year'] ?? ''}`
+    : date;
+};
+
+// Doctoral dissertations are normalized into the Diploma shape too: they
+// have no committee or document, and their English title stands in for the
+// abstract.
+export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
+  const response = await fetch(DOCTORAL_LIST_URL);
+  if (!response.ok) {
+    throw new Error('Failed to fetch doctoral dissertations');
+  }
+
+  const { data } = doctoralResponseSchema.parse(await response.json());
+
+  return {
+    items: data.map((dissertation) => ({
+      dateOfSubmission: toCatalogDate(dissertation.presented),
+      description: dissertation.title_en ?? '',
+      fileId: null,
+      member1: '',
+      member2: '',
+      mentor: dissertation.mentor_name ?? '',
+      status: DOCTORAL_STATUS,
+      student: dissertation.student_name,
+      title: dissertation.title ?? dissertation.title_en ?? '',
+    })),
+    stale: false,
+    updatedAt: null,
   };
 };

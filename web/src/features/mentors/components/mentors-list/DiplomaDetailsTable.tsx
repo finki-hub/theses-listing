@@ -10,7 +10,7 @@ import { formatThesisDate } from '@/lib/format';
 import { useLanguage } from '@/lib/LanguageProvider';
 import { BREAKPOINTS, createMediaQuery } from '@/lib/media-query';
 
-import type { StatusInfo } from '../../section';
+import type { SectionId, StatusInfo } from '../../section';
 import type { DiplomaDetailsTableProps } from './types';
 
 import { displayName } from '../../utils';
@@ -84,7 +84,7 @@ const MobileDiplomaCard = (props: {
   getSearchAttemptId: () => string | undefined;
   getStatusInfo: (status: string) => StatusInfo;
   onShowDetails: (trigger: HTMLElement) => void;
-  section: 'diplomas' | 'masters';
+  section: SectionId;
 }) => {
   const { language } = useLanguage();
   const url = () => props.getFileUrl(props.diploma.fileId);

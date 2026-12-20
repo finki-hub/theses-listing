@@ -1,4 +1,9 @@
-import { type CatalogResult, fetchDiplomas, fetchMasterTheses } from './api';
+import {
+  type CatalogResult,
+  fetchDiplomas,
+  fetchDoctoralDissertations,
+  fetchMasterTheses,
+} from './api';
 import {
   DIPLOMAS_FILE_URL,
   MASTERS_FILE_URL,
@@ -17,7 +22,7 @@ export type SectionConfig = {
   maxStatusStage: number;
 };
 
-export type SectionId = 'diplomas' | 'masters';
+export type SectionId = 'diplomas' | 'doctoral' | 'masters';
 
 const findDiplomaStatusStage = (status: string): null | number => {
   const lower = status.toLowerCase();
@@ -116,4 +121,15 @@ export const MASTERS_SECTION: SectionConfig = {
   // Step 23 is the post-defense archiving, step 24 marks the thesis finished.
   isComplete: (_status, stage) => stage !== null && stage >= 23,
   maxStatusStage: 24,
+};
+
+export const DOCTORAL_SECTION: SectionConfig = {
+  basePath: '/doctoral',
+  fetchTheses: fetchDoctoralDissertations,
+  getFileUrl: () => null,
+  getStatusStage: () => null,
+  id: 'doctoral',
+  // Only defended dissertations are listed.
+  isComplete: () => true,
+  maxStatusStage: 0,
 };

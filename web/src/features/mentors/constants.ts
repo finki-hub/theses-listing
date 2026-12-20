@@ -1,5 +1,6 @@
 const DEFAULT_DIPLOMAS_API_URL = 'https://bachelors-api.finki-hub.com';
 const DEFAULT_MASTERS_API_URL = 'https://masters-api.finki-hub.com';
+const DEFAULT_DOCTORAL_API_URL = 'https://data.finki-hub.com';
 
 // Playwright imports these constants from Node, where Vite has not defined
 // import.meta.env; the defaults apply in that context.
@@ -32,11 +33,24 @@ const MASTERS_API_URL = resolveApiUrl(
   env?.['VITE_MASTERS_API_URL'],
   DEFAULT_MASTERS_API_URL,
 );
+const DOCTORAL_API_URL = resolveApiUrl(
+  env?.['VITE_DOCTORAL_API_URL'],
+  DEFAULT_DOCTORAL_API_URL,
+);
 
 export const DIPLOMAS_LIST_URL = `${DIPLOMAS_API_URL}/diplomas`;
 export const DIPLOMAS_FILE_URL = `${DIPLOMAS_API_URL}/diplomas/download/`;
 export const MASTERS_LIST_URL = `${MASTERS_API_URL}/masters`;
 export const MASTERS_FILE_URL = `${MASTERS_API_URL}/masters/download/`;
+// The doctoral dissertations come straight from the public FINKI Hub data
+// API (Directus); they have no documents to download.
+export const DOCTORAL_LIST_URL = `${DOCTORAL_API_URL}/items/doctoral_dissertations?${new URLSearchParams(
+  {
+    fields: 'student_name,title,title_en,mentor_name,presented',
+    limit: '-1',
+    sort: 'presented',
+  },
+).toString()}`;
 
 export const STATUS_STAGES: Array<[string, number]> = [
   ['пријава', 1],

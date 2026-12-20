@@ -28,6 +28,20 @@ export const masterThesisSchema = z.object({
 
 export const mastersResponseSchema = z.array(masterThesisSchema);
 
+/* eslint-disable camelcase -- Directus field names. */
+export const doctoralDissertationSchema = z.object({
+  mentor_name: z.string().nullable(),
+  presented: z.string(),
+  student_name: z.string(),
+  title: z.string().nullable(),
+  title_en: z.string().nullable(),
+});
+/* eslint-enable camelcase -- Re-enable after the Directus schema. */
+
+export const doctoralResponseSchema = z.object({
+  data: z.array(doctoralDissertationSchema),
+});
+
 export type Diploma = z.infer<typeof diplomaSchema>;
 
 export type MentorSummary = {
