@@ -18,18 +18,29 @@ export default function BackToTop() {
   const [visible, setVisible] = createSignal(false);
 
   onSettled(() => {
+    let footerVisible = false;
     let frame = 0;
     const update = () => {
       frame = 0;
-      setVisible(scrollY > innerHeight * SHOW_AFTER_SCREENS);
+      setVisible(scrollY > innerHeight * SHOW_AFTER_SCREENS && !footerVisible);
     };
     const onScroll = () => {
       frame ||= requestAnimationFrame(update);
     };
 
+    const footer = document.querySelector('#hub-footer');
+    const observer = new IntersectionObserver(([entry]) => {
+      footerVisible = entry?.isIntersecting ?? false;
+      onScroll();
+    });
+    if (footer) observer.observe(footer);
+
     update();
+    addEventListener('resize', onScroll);
     addEventListener('scroll', onScroll, { passive: true });
     return () => {
+      observer.disconnect();
+      removeEventListener('resize', onScroll);
       removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frame);
     };
