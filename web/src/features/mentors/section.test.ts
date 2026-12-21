@@ -82,7 +82,7 @@ describe('doctoral documents', () => {
 
     expect(DOCTORAL_SECTION.getFileUrl(url)).toBe(url);
     expect(
-      DOCTORAL_SECTION.getFileUrl('https://repository.ukim.mk/a.pdf'),
+      DOCTORAL_SECTION.getFileUrl('/server/api/core/bitstreams/1/content'),
     ).toBeNull();
     expect(DOCTORAL_SECTION.getFileUrl(null)).toBeNull();
   });
