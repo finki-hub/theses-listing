@@ -1,6 +1,6 @@
 import type { Diploma } from '@/types';
 
-import type { StatusInfo } from '../../section';
+import type { SectionId, StatusInfo } from '../../section';
 import type {
   FilteredMentorSummary,
   SortDirection,
@@ -23,7 +23,7 @@ export type DiplomaDetailsTableProps = {
   getSearchAttemptId: () => string | undefined;
   getStatusInfo: (status: string) => StatusInfo;
   mentor: string;
-  section: 'diplomas' | 'masters';
+  section: SectionId;
 };
 
 export type MentorListItemProps = {
@@ -35,7 +35,7 @@ export type MentorListItemProps = {
   hasActiveFilters: boolean;
   index: number;
   onToggle: () => void;
-  section: 'diplomas' | 'masters';
+  section: SectionId;
   // Rank numbers only mean something when sorted by count.
   showRank: boolean;
   summary: FilteredMentorSummary;
@@ -52,7 +52,7 @@ export type MentorsListProps = {
   onClearFilters: () => void;
   onSort: (field: SortField) => void;
   onToggle: (mentor: string) => void;
-  section: 'diplomas' | 'masters';
+  section: SectionId;
   sortDirection: SortDirection;
   sortField: SortField;
   tableCountHeader: string;

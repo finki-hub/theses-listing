@@ -1,9 +1,11 @@
 /* eslint-disable camelcase -- telemetry properties follow the event schema. */
+import type { SectionId } from '@/features/mentors/section';
+
 import { captureAnalytics } from '@/lib/analytics.ts';
 
 export type DownloadTelemetryProps = {
   getSearchAttemptId: () => string | undefined;
-  section: 'diplomas' | 'masters';
+  section: SectionId;
 };
 
 type DownloadOutcome =

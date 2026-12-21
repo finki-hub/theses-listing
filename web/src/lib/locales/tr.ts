@@ -19,6 +19,7 @@ export const tr = {
   download: 'İndir',
   downloadError: 'Dosya indirilemedi. Lütfen tekrar deneyin.',
   downloadNotFound: 'Dosya bulunamadı.',
+  englishTitle: 'İngilizce başlık',
   file: 'Dosya',
   fileMissing: 'Dosya mevcut değil',
   github: 'GitHub deposu',
@@ -61,6 +62,19 @@ export const tr = {
       tableCountHeader: 'Lisans tezleri',
       topTenCount: '{total} lisans tezinden {shown} tez',
       totalThesesLabel: 'Toplam lisans tezi',
+    },
+    doctoral: {
+      cardDescription:
+        'Tüm danışmanları ve doktora tezlerini inceleyin. Ayrıntıları görmek için bir satır seçin.',
+      cardTitle: 'Danışmanlar ve doktora tezleri',
+      dateLabel: 'Savunma tarihi',
+      metadataDescription:
+        'FINKI’deki doktora tezlerini ve danışmanları inceleyin.',
+      results: 'Doktora tezleri: {total} tezden {shown} tez',
+      tab: 'Doktora tezleri',
+      tableCountHeader: 'Doktora tezleri',
+      topTenCount: '{total} doktora tezinden {shown} tez',
+      totalThesesLabel: 'Toplam doktora tezi',
     },
     masters: {
       cardDescription:

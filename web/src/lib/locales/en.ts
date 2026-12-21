@@ -17,6 +17,7 @@ export const en = {
   download: 'Download',
   downloadError: 'Could not download the file. Please try again.',
   downloadNotFound: 'The file does not exist.',
+  englishTitle: 'English title',
   file: 'File',
   fileMissing: 'File unavailable',
   github: 'GitHub repository',
@@ -58,6 +59,18 @@ export const en = {
       tableCountHeader: 'Bachelor’s theses',
       topTenCount: '{shown} of {total} bachelor’s theses',
       totalThesesLabel: 'Total bachelor’s theses',
+    },
+    doctoral: {
+      cardDescription:
+        'Browse all mentors and their doctoral dissertations. Select a row to see its details.',
+      cardTitle: 'Mentors and doctoral dissertations',
+      dateLabel: 'Defense date',
+      metadataDescription: 'Browse doctoral dissertations and mentors at FCSE.',
+      results: 'Doctoral dissertations: {shown} of {total}',
+      tab: 'Doctoral dissertations',
+      tableCountHeader: 'Doctoral dissertations',
+      topTenCount: '{shown} of {total} doctoral dissertations',
+      totalThesesLabel: 'Total doctoral dissertations',
     },
     masters: {
       cardDescription:

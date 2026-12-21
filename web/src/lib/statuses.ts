@@ -29,6 +29,7 @@ const makeLookup = (section: SectionId) =>
 
 const lookups = {
   diplomas: makeLookup('diplomas'),
+  doctoral: makeLookup('doctoral'),
   masters: makeLookup('masters'),
 };
 

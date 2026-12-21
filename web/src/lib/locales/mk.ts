@@ -19,6 +19,7 @@ export const mk = {
   download: 'Преземи',
   downloadError: 'Грешка при преземање на датотеката. Обидете се повторно.',
   downloadNotFound: 'Датотеката не постои.',
+  englishTitle: 'Наслов на англиски',
   file: 'Датотека',
   fileMissing: 'Не постои',
   github: 'GitHub репозиториум',
@@ -62,6 +63,19 @@ export const mk = {
       tableCountHeader: 'Дипломски трудови',
       topTenCount: '{shown} од {total} дипломски трудови',
       totalThesesLabel: 'Вкупно дипломски',
+    },
+    doctoral: {
+      cardDescription:
+        'Преглед на сите ментори и нивните докторски дисертации. Кликнете на ред за да ги видите деталите.',
+      cardTitle: 'Ментори и докторски дисертации',
+      dateLabel: 'Датум на одбрана',
+      metadataDescription:
+        'Преглед на сите докторски дисертации и ментори на ФИНКИ.',
+      results: 'Докторски дисертации: {shown} од {total}',
+      tab: 'Докторски',
+      tableCountHeader: 'Докторски дисертации',
+      topTenCount: '{shown} од {total} докторски дисертации',
+      totalThesesLabel: 'Вкупно докторски',
     },
     masters: {
       cardDescription:

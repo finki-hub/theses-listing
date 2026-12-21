@@ -104,6 +104,9 @@ export const statusTranslations: Record<
       tr: 'Öğretim üyesinin tez konusunu kaydetmesi',
     },
   },
+  doctoral: {
+    Одбранета: { en: 'Defended', sq: 'E mbrojtur', tr: 'Savunuldu' },
+  },
   masters: {
     '1. Студентот пополнува и прикачува документи за пријава.': {
       en: '1. The student completes and uploads the application documents.',

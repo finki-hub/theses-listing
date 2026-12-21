@@ -19,6 +19,7 @@ export const sq = {
   download: 'Shkarko',
   downloadError: 'Skedari nuk mund të shkarkohet. Provo përsëri.',
   downloadNotFound: 'Skedari nuk ekziston.',
+  englishTitle: 'Titulli në anglisht',
   file: 'Skedari',
   fileMissing: 'Skedari nuk është i disponueshëm',
   github: 'Depoja në GitHub',
@@ -61,6 +62,19 @@ export const sq = {
       tableCountHeader: 'Punime diplome',
       topTenCount: '{shown} nga {total} punime diplome',
       totalThesesLabel: 'Gjithsej punime diplome',
+    },
+    doctoral: {
+      cardDescription:
+        'Shfleto të gjithë mentorët dhe disertacionet e tyre të doktoratës. Zgjidh një rresht për të parë detajet.',
+      cardTitle: 'Mentorë dhe disertacione doktorate',
+      dateLabel: 'Data e mbrojtjes',
+      metadataDescription:
+        'Shfleto disertacionet e doktoratës dhe mentorët në FINKI.',
+      results: 'Disertacione doktorate: {shown} nga {total}',
+      tab: 'Disertacione doktorate',
+      tableCountHeader: 'Disertacione doktorate',
+      topTenCount: '{shown} nga {total} disertacione doktorate',
+      totalThesesLabel: 'Gjithsej disertacione doktorate',
     },
     masters: {
       cardDescription:

@@ -3,7 +3,12 @@ import { For, Show } from 'solid-js';
 import { cn } from '@/lib/cn';
 import { useLanguage } from '@/lib/LanguageProvider';
 
-import { DIPLOMAS_SECTION, MASTERS_SECTION, type SectionId } from '../section';
+import {
+  DIPLOMAS_SECTION,
+  DOCTORAL_SECTION,
+  MASTERS_SECTION,
+  type SectionId,
+} from '../section';
 
 type SectionSwitchProps = {
   active: SectionId;
@@ -25,6 +30,10 @@ const sectionTabs: SectionTab[] = [
   {
     basePath: MASTERS_SECTION.basePath,
     value: MASTERS_SECTION.id,
+  },
+  {
+    basePath: DOCTORAL_SECTION.basePath,
+    value: DOCTORAL_SECTION.id,
   },
 ];
 

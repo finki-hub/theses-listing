@@ -6,6 +6,7 @@ const SITE_URL = 'https://theses.finki-hub.com';
 
 const sectionPaths: Record<SectionId, string> = {
   diplomas: '/',
+  doctoral: '/doctoral',
   masters: '/masters',
 };
 
