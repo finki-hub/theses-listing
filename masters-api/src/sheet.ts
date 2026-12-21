@@ -68,10 +68,11 @@ const LATIN_LOOKALIKE = /[ABCEHKMOPTXacepoxy]/gu;
 const CYRILLIC = /\p{Script=Cyrillic}/u;
 // Misspelled mentors, by the name they go by everywhere else.
 const MENTOR_SPELLINGS: Record<string, string> = {
+  'Данило Глигоровски': 'Данило Глигороски',
   'Димитср Трајанов': 'Димитар Трајанов',
   'Жанета Попоска': 'Жанета Попеска',
   'Коста Митревски': 'Коста Митрески',
-  'Маргита Кон-Поповска': 'Маргита Кон Поповска',
+  'Маргита Кон Поповска': 'Маргита Кон-Поповска',
   'Соња Филиповска': 'Соња Филипоска',
   'Христина Михајлоска': 'Христина Михајлоска Трпческа',
 };
