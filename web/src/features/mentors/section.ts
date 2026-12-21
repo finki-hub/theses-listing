@@ -24,10 +24,22 @@ export type SectionConfig = {
 
 export type SectionId = 'diplomas' | 'doctoral' | 'masters';
 
-// Doctoral dissertations come without documents, so their section shows no
-// download controls.
+// Doctoral dissertations are kept by hand in the data API and listed only
+// once defended: their section has no documents to download, no workflow
+// to track progress through, and no refresh time to report.
 export const hasDocuments = (section: SectionId): boolean =>
   section !== 'doctoral';
+
+export const tracksProgress = (section: SectionId): boolean =>
+  section !== 'doctoral';
+
+export const reportsRefreshTime = (section: SectionId): boolean =>
+  section !== 'doctoral';
+
+// The mentor table's columns: rank (when sorted by count), mentor, in
+// progress (where tracked) and count.
+export const columnCount = (section: SectionId, showRank: boolean): number =>
+  2 + (showRank ? 1 : 0) + (tracksProgress(section) ? 1 : 0);
 
 const findDiplomaStatusStage = (status: string): null | number => {
   const lower = status.toLowerCase();

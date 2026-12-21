@@ -24,6 +24,7 @@ import {
 import {
   createStatusToneResolver,
   getStatusInfo as getSectionStatusInfo,
+  reportsRefreshTime,
   type SectionConfig,
   type StatusTone,
 } from '../section';
@@ -55,8 +56,11 @@ type ThesesResourceOptions = {
   readonly setLoadError: Setter<Error | null>;
 };
 
-const getLastUpdatedAt = (result: CatalogResult): null | string =>
-  result.updatedAt !== null || result.stale
+const getLastUpdatedAt = (
+  result: CatalogResult,
+  config: SectionConfig,
+): null | string =>
+  !reportsRefreshTime(config.id) || result.updatedAt !== null || result.stale
     ? result.updatedAt
     : new Date().toISOString(); // eslint-disable-line unicorn/prefer-temporal -- Temporal is not yet available in the target browsers and the project ships no polyfill.
 
@@ -94,7 +98,7 @@ const createThesesResource = (options: ThesesResourceOptions) => {
           trigger,
         });
         options.setIsStale(result.stale);
-        options.setLastUpdatedAt(getLastUpdatedAt(result));
+        options.setLastUpdatedAt(getLastUpdatedAt(result, options.config));
         setItems(result.items);
         setHasLoadedOnce(true);
       }

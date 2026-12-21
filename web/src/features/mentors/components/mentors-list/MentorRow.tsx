@@ -7,6 +7,7 @@ import { useLanguage } from '@/lib/LanguageProvider';
 
 import type { MentorListItemProps } from './types';
 
+import { columnCount, tracksProgress } from '../../section';
 import { displayName } from '../../utils';
 import HighlightedText from '../HighlightedText';
 import DiplomaCountBadge from './DiplomaCountBadge';
@@ -49,9 +50,11 @@ const MentorRow = (props: MentorListItemProps) => {
             </span>
           </button>
         </TableCell>
-        <TableCell class="text-right">
-          <InProgressCount count={props.summary.inProgressCount} />
-        </TableCell>
+        <Show when={tracksProgress(props.section)}>
+          <TableCell class="text-right">
+            <InProgressCount count={props.summary.inProgressCount} />
+          </TableCell>
+        </Show>
         <TableCell class="text-right">
           <DiplomaCountBadge
             filteredCount={props.summary.filteredDiplomas.length}
@@ -65,7 +68,7 @@ const MentorRow = (props: MentorListItemProps) => {
         <TableRow class="hover:bg-transparent">
           <TableCell
             class="p-0 whitespace-normal"
-            colspan={props.showRank ? 4 : 3}
+            colspan={columnCount(props.section, props.showRank)}
             id={detailsId}
           >
             <DiplomaDetailsTable
