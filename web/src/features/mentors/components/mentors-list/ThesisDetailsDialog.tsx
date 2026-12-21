@@ -12,8 +12,7 @@ import { formatNumber, formatThesisDate } from '@/lib/format';
 import { interpolate } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageProvider';
 
-import type { SectionId, StatusInfo } from '../../section';
-
+import { hasDocuments, type SectionId, type StatusInfo } from '../../section';
 import { getThesisKey } from '../../thesis-key';
 import { displayName } from '../../utils';
 import HighlightedText from '../HighlightedText';
@@ -83,6 +82,34 @@ const DetailRow = (props: { children: JSX.Element; label: string }) => (
     </dd>
   </div>
 );
+
+// The thesis document, for the sections that have documents.
+const DocumentRow = (props: {
+  fileId: null | string;
+  getFileUrl: (fileId: null | string) => null | string;
+  getSearchAttemptId: () => string | undefined;
+  section: SectionId;
+}) => {
+  const { t } = useLanguage();
+
+  return (
+    <Show when={hasDocuments(props.section)}>
+      <DetailRow label={t().file}>
+        <div class="-my-1.5 flex items-center gap-2">
+          <DownloadButton
+            class="-ml-1.5"
+            getSearchAttemptId={props.getSearchAttemptId}
+            section={props.section}
+            url={props.getFileUrl(props.fileId)}
+          />
+          <span class="text-muted-foreground">
+            {props.fileId === null ? t().fileMissing : t().download}
+          </span>
+        </div>
+      </DetailRow>
+    </Show>
+  );
+};
 
 // A name that searches the list for everything the person worked on.
 const PersonButton = (props: {
@@ -334,21 +361,12 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                           </Show>
                         </span>
                       </DetailRow>
-                      <DetailRow label={t().file}>
-                        <div class="-my-1.5 flex items-center gap-2">
-                          <DownloadButton
-                            class="-ml-1.5"
-                            getSearchAttemptId={props.getSearchAttemptId}
-                            section={props.section}
-                            url={props.getFileUrl(diploma().fileId)}
-                          />
-                          <span class="text-muted-foreground">
-                            {diploma().fileId === null
-                              ? t().fileMissing
-                              : t().download}
-                          </span>
-                        </div>
-                      </DetailRow>
+                      <DocumentRow
+                        fileId={diploma().fileId}
+                        getFileUrl={props.getFileUrl}
+                        getSearchAttemptId={props.getSearchAttemptId}
+                        section={props.section}
+                      />
                     </dl>
 
                     <Show when={abstract().length > 0}>

@@ -59,7 +59,7 @@ describe('fetchDoctoralDissertations', () => {
     vi.unstubAllGlobals();
   });
 
-  it('normalizes data API rows into defended theses', async () => {
+  it('normalizes data API rows into defended theses with a mentor', async () => {
     // Given
     vi.stubGlobal(
       'fetch',
@@ -75,11 +75,18 @@ describe('fetchDoctoralDissertations', () => {
                 title_en: 'Title',
               },
               {
-                mentor_name: null,
+                mentor_name: 'Ментор',
                 presented: '2013-01-02',
                 student_name: 'Друг кандидат',
                 title: null,
                 title_en: 'English only',
+              },
+              {
+                mentor_name: null,
+                presented: '2014-03-04',
+                student_name: 'Без ментор',
+                title: 'Наслов',
+                title_en: null,
               },
             ],
           }),
@@ -106,11 +113,11 @@ describe('fetchDoctoralDissertations', () => {
         },
         {
           dateOfSubmission: '02.01.2013',
-          description: 'English only',
+          description: '',
           fileId: null,
           member1: '',
           member2: '',
-          mentor: '',
+          mentor: 'Ментор',
           status: DOCTORAL_STATUS,
           student: 'Друг кандидат',
           title: 'English only',

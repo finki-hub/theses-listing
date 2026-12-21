@@ -85,7 +85,8 @@ const toCatalogDate = (date: string): string => {
 
 // Doctoral dissertations are normalized into the Diploma shape too: they
 // have no committee or document, and their English title stands in for the
-// abstract.
+// abstract. The listing groups by mentor, so a dissertation with no known
+// mentor is left out here, keeping the totals in step with the list.
 export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
   const response = await fetch(DOCTORAL_LIST_URL);
   if (!response.ok) {
@@ -95,17 +96,24 @@ export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
   const { data } = doctoralResponseSchema.parse(await response.json());
 
   return {
-    items: data.map((dissertation) => ({
-      dateOfSubmission: toCatalogDate(dissertation.presented),
-      description: dissertation.title_en ?? '',
-      fileId: null,
-      member1: '',
-      member2: '',
-      mentor: dissertation.mentor_name ?? '',
-      status: DOCTORAL_STATUS,
-      student: dissertation.student_name,
-      title: dissertation.title ?? dissertation.title_en ?? '',
-    })),
+    items: data
+      .filter((dissertation) => (dissertation.mentor_name?.trim() ?? '') !== '')
+      .map((dissertation) => {
+        const title = dissertation.title ?? dissertation.title_en ?? '';
+        const englishTitle = dissertation.title_en ?? '';
+
+        return {
+          dateOfSubmission: toCatalogDate(dissertation.presented),
+          description: englishTitle === title ? '' : englishTitle,
+          fileId: null,
+          member1: '',
+          member2: '',
+          mentor: dissertation.mentor_name?.trim() ?? '',
+          status: DOCTORAL_STATUS,
+          student: dissertation.student_name,
+          title,
+        };
+      }),
     stale: false,
     updatedAt: null,
   };

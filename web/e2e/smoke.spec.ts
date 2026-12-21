@@ -148,6 +148,8 @@ test('switches to doctoral dissertations and keeps the search', async ({
   await expect(
     page.getByText('Graph neural networks for traffic forecasting').first(),
   ).toBeVisible();
+  // Dissertations come without documents, so no download control shows.
+  await expect(page.getByRole('columnheader', { name: 'File' })).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });
 

@@ -24,6 +24,11 @@ export type SectionConfig = {
 
 export type SectionId = 'diplomas' | 'doctoral' | 'masters';
 
+// Doctoral dissertations come without documents, so their section shows no
+// download controls.
+export const hasDocuments = (section: SectionId): boolean =>
+  section !== 'doctoral';
+
 const findDiplomaStatusStage = (status: string): null | number => {
   const lower = status.toLowerCase();
 
