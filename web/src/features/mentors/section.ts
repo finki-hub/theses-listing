@@ -24,11 +24,13 @@ export type SectionConfig = {
 
 export type SectionId = 'diplomas' | 'doctoral' | 'masters';
 
-// Doctoral dissertations are kept by hand in the data API and listed only
-// once defended: their section has no documents to download, no workflow
-// to track progress through, and no refresh time to report.
-export const hasDocuments = (section: SectionId): boolean =>
-  section !== 'doctoral';
+// Doctoral dissertations are kept in the data API and listed only once
+// defended: their section has no workflow to track progress through and no
+// refresh time to report. Their documents are in the UKIM repository, which
+// refuses requests from other sites, so a document opens as a link there
+// rather than downloading here.
+export const linksDocuments = (section: SectionId): boolean =>
+  section === 'doctoral';
 
 export const tracksProgress = (section: SectionId): boolean =>
   section !== 'doctoral';
@@ -143,7 +145,9 @@ export const MASTERS_SECTION: SectionConfig = {
 export const DOCTORAL_SECTION: SectionConfig = {
   basePath: '/doctoral',
   fetchTheses: fetchDoctoralDissertations,
-  getFileUrl: () => null,
+  // The document's address in the UKIM repository, kept only when it is one.
+  getFileUrl: (fileId) =>
+    fileId?.startsWith('https://') === true ? fileId : null,
   getStatusStage: () => null,
   id: 'doctoral',
   // Only defended dissertations are listed.

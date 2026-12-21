@@ -68,6 +68,8 @@ describe('fetchDoctoralDissertations', () => {
           Response.json({
             data: [
               {
+                abstract: 'Апстракт',
+                document: 'https://repository.ukim.mk/bitstreams/1/content',
                 mentor: { name: 'Ментор' },
                 mentor_name: 'Ментор (како е напишано)',
                 presented: '2012-05-17',
@@ -77,7 +79,8 @@ describe('fetchDoctoralDissertations', () => {
               },
               {
                 mentor_name: 'Ментор',
-                presented: '2013-01-02',
+                // Known only by its year.
+                presented: '2013',
                 student_name: 'Друг кандидат',
                 title: null,
                 title_en: 'English only',
@@ -103,8 +106,9 @@ describe('fetchDoctoralDissertations', () => {
       items: [
         {
           dateOfSubmission: '17.05.2012',
-          description: 'Title',
-          fileId: null,
+          description: 'Апстракт',
+          englishTitle: 'Title',
+          fileId: 'https://repository.ukim.mk/bitstreams/1/content',
           member1: '',
           member2: '',
           mentor: 'Ментор',
@@ -113,7 +117,7 @@ describe('fetchDoctoralDissertations', () => {
           title: 'Наслов',
         },
         {
-          dateOfSubmission: '02.01.2013',
+          dateOfSubmission: '2013',
           description: '',
           fileId: null,
           member1: '',

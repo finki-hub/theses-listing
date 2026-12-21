@@ -46,7 +46,8 @@ export const MASTERS_FILE_URL = `${MASTERS_API_URL}/masters/download/`;
 // API (Directus); they have no documents to download.
 export const DOCTORAL_LIST_URL = `${DOCTORAL_API_URL}/items/doctoral_dissertations?${new URLSearchParams(
   {
-    fields: 'student_name,title,title_en,mentor.name,mentor_name,presented',
+    fields:
+      'student_name,title,title_en,abstract,document,mentor.name,mentor_name,presented',
     limit: '-1',
     sort: 'presented',
   },

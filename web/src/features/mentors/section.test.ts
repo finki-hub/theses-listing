@@ -6,6 +6,7 @@ import {
   DIPLOMAS_SECTION,
   DOCTORAL_SECTION,
   getStatusInfo,
+  linksDocuments,
   MASTERS_SECTION,
 } from './section';
 
@@ -65,5 +66,24 @@ describe('columnCount', () => {
     expect(columnCount('masters', false)).toBe(3);
     expect(columnCount('doctoral', true)).toBe(3);
     expect(columnCount('doctoral', false)).toBe(2);
+  });
+});
+
+describe('doctoral documents', () => {
+  it('opens a doctoral document as a link to the UKIM repository', () => {
+    expect(linksDocuments('doctoral')).toBe(true);
+    expect(linksDocuments('diplomas')).toBe(false);
+    expect(linksDocuments('masters')).toBe(false);
+  });
+
+  it('keeps only a secure address as a doctoral document', () => {
+    const url =
+      'https://repository.ukim.mk/server/api/core/bitstreams/1/content';
+
+    expect(DOCTORAL_SECTION.getFileUrl(url)).toBe(url);
+    expect(
+      DOCTORAL_SECTION.getFileUrl('https://repository.ukim.mk/a.pdf'),
+    ).toBeNull();
+    expect(DOCTORAL_SECTION.getFileUrl(null)).toBeNull();
   });
 });

@@ -12,7 +12,8 @@ import { formatNumber, formatThesisDate } from '@/lib/format';
 import { interpolate } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageProvider';
 
-import { hasDocuments, type SectionId, type StatusInfo } from '../../section';
+import type { SectionId, StatusInfo } from '../../section';
+
 import { getThesisKey } from '../../thesis-key';
 import { displayName } from '../../utils';
 import HighlightedText from '../HighlightedText';
@@ -83,7 +84,7 @@ const DetailRow = (props: { children: JSX.Element; label: string }) => (
   </div>
 );
 
-// The thesis document, for the sections that have documents.
+// The thesis document.
 const DocumentRow = (props: {
   fileId: null | string;
   getFileUrl: (fileId: null | string) => null | string;
@@ -93,21 +94,21 @@ const DocumentRow = (props: {
   const { t } = useLanguage();
 
   return (
-    <Show when={hasDocuments(props.section)}>
-      <DetailRow label={t().file}>
-        <div class="-my-1.5 flex items-center gap-2">
-          <DownloadButton
-            class="-ml-1.5"
-            getSearchAttemptId={props.getSearchAttemptId}
-            section={props.section}
-            url={props.getFileUrl(props.fileId)}
-          />
-          <span class="text-muted-foreground">
-            {props.fileId === null ? t().fileMissing : t().download}
-          </span>
-        </div>
-      </DetailRow>
-    </Show>
+    <DetailRow label={t().file}>
+      <div class="-my-1.5 flex items-center gap-2">
+        <DownloadButton
+          class="-ml-1.5"
+          getSearchAttemptId={props.getSearchAttemptId}
+          section={props.section}
+          url={props.getFileUrl(props.fileId)}
+        />
+        <span class="text-muted-foreground">
+          {props.getFileUrl(props.fileId) === null
+            ? t().fileMissing
+            : t().download}
+        </span>
+      </div>
+    </DetailRow>
   );
 };
 
@@ -204,13 +205,6 @@ const ThesisNavigation = (props: {
   );
 };
 
-// Doctoral dissertations carry their English title as the description
-// (see api.ts).
-const descriptionLabel = (
-  strings: ReturnType<ReturnType<typeof useLanguage>['t']>,
-  section: SectionId,
-) => (section === 'doctoral' ? strings.englishTitle : strings.abstract);
-
 // Everything known about one thesis, in a modal over the list.
 const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
   const { language, t } = useLanguage();
@@ -304,6 +298,13 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                     }}
                   >
                     <dl class="divide-y divide-border/60">
+                      <Show when={diploma().englishTitle}>
+                        {(englishTitle) => (
+                          <DetailRow label={t().englishTitle}>
+                            <HighlightedText text={englishTitle()} />
+                          </DetailRow>
+                        )}
+                      </Show>
                       <DetailRow label={t().student}>
                         <HighlightedText
                           text={displayName(diploma().student, language())}
@@ -372,7 +373,7 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                     <Show when={abstract().length > 0}>
                       <section class="mt-2 border-t pt-4">
                         <h3 class="text-xs font-medium text-muted-foreground">
-                          {descriptionLabel(t(), props.section)}
+                          {t().abstract}
                         </h3>
                         <p
                           class="mt-2 text-sm leading-relaxed whitespace-pre-line text-foreground/90"

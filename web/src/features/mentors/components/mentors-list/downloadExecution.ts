@@ -49,6 +49,17 @@ const captureDownloadResult = (
   }
 };
 
+// A document opened as a link: the browser takes it from there.
+export const recordDocumentLink = (telemetry: DownloadTelemetryProps) => {
+  let searchAttemptId: string | undefined;
+  try {
+    searchAttemptId = telemetry.getSearchAttemptId();
+  } catch {
+    // A failing optional telemetry lookup must not block a user action.
+  }
+  captureDownloadResult(telemetry.section, 'browser_handoff', searchAttemptId);
+};
+
 export const performDownload = async (
   url: string,
   telemetry: DownloadTelemetryProps,
