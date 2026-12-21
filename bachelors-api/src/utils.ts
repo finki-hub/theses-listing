@@ -65,7 +65,9 @@ const decodeEntities = (text: string): string =>
     : text;
 
 const stripTags = (html: string): string =>
-  decodeEntities(html.replaceAll(TAG_REGEX, '')).trim();
+  html.replaceAll(TAG_REGEX, '').trim();
+
+const textOf = (html: string): string => decodeEntities(stripTags(html)).trim();
 
 const parseTableRows = (panel: string): TableRow[] => {
   const rows: TableRow[] = [];
@@ -77,7 +79,7 @@ const parseTableRows = (panel: string): TableRow[] => {
 
     if (cells.length >= 2) {
       rows.push({
-        label: stripTags(cells[0]?.groups?.cell ?? ''),
+        label: textOf(cells[0]?.groups?.cell ?? ''),
         valueCell: cells[1]?.groups?.cell ?? '',
       });
     }
@@ -97,7 +99,7 @@ const getByLabel = (rows: TableRow[], label: string): string => {
 
   const strongMatch = STRONG_REGEX.exec(row.valueCell);
 
-  return strongMatch?.groups?.text ? stripTags(strongMatch.groups.text) : '';
+  return strongMatch?.groups?.text ? textOf(strongMatch.groups.text) : '';
 };
 
 const getFileId = (rows: TableRow[]): null | string => {
@@ -142,7 +144,7 @@ export const parseDiplomas = (html: string): Diploma[] => {
 
     const headingMatch = HEADING_REGEX.exec(panel);
     const title = headingMatch?.groups?.heading
-      ? stripTags(headingMatch.groups.heading)
+      ? textOf(headingMatch.groups.heading)
       : '';
 
     return {
