@@ -68,7 +68,8 @@ describe('fetchDoctoralDissertations', () => {
           Response.json({
             data: [
               {
-                mentor_name: 'Ментор',
+                mentor: { name: 'Ментор' },
+                mentor_name: 'Ментор (како е напишано)',
                 presented: '2012-05-17',
                 student_name: 'Кандидат',
                 title: 'Наслов',
