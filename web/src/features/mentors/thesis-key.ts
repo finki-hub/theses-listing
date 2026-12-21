@@ -5,9 +5,7 @@ const FNV_PRIME = 0x01_00_01_93;
 
 // The catalogs carry no thesis id, so links name a thesis by a short hash of
 // its student, title and mentor (32-bit FNV-1a), which survive the hourly
-// refresh. Dates are left out: presentations get rescheduled. Runs of spaces
-// count as one, so other FINKI Hub services, which tidy the spacing, can link
-// a thesis too.
+// refresh. Dates are left out: presentations get rescheduled.
 const hashKey = (parts: readonly string[]) => {
   const source = parts.join('\n');
   let hash = FNV_OFFSET_BASIS;
@@ -25,6 +23,8 @@ type KeyParts = Pick<Diploma, 'mentor' | 'student' | 'title'>;
 const partsOf = (diploma: KeyParts) =>
   [diploma.student, diploma.title, diploma.mentor].map((part) => part.trim());
 
+// Runs of spaces count as one, so other FINKI Hub services, which tidy the
+// spacing, can link a thesis too.
 export const getThesisKey = (diploma: KeyParts) =>
   hashKey(partsOf(diploma).map((part) => part.replaceAll(/\s+/gu, ' ')));
 
