@@ -4,6 +4,7 @@ import type { Diploma } from '../src/types';
 
 import {
   createLongCatalog,
+  DOCTORAL_DOCUMENT,
   masters,
   mockCatalogs,
   useEnglish,
@@ -148,9 +149,13 @@ test('switches to doctoral dissertations and keeps the search', async ({
   await expect(
     page.getByText('Graph neural networks for traffic forecasting').first(),
   ).toBeVisible();
-  // Dissertations come without documents, workflow or refresh time, so the
-  // controls for those don't show.
-  await expect(page.getByRole('columnheader', { name: 'File' })).toHaveCount(0);
+  // The document is in the UKIM repository, which refuses requests from
+  // other sites: it opens there as a link.
+  const document = page.getByRole('link', { name: 'Download' }).first();
+  await expect(document).toHaveAttribute('href', DOCTORAL_DOCUMENT);
+  await expect(document).toHaveAttribute('target', '_blank');
+  // Dissertations come without workflow or refresh time, so the controls for
+  // those don't show.
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'In progress' })).toHaveCount(
     0,

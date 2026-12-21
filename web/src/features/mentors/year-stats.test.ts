@@ -58,6 +58,14 @@ describe('countByYear', () => {
   });
 });
 
+describe('countByYear with year-only dates', () => {
+  it('counts a doctoral dissertation known only by its year', () => {
+    expect(
+      countByYear([thesis('2014'), thesis('01.02.2014')], toneOf).years,
+    ).toEqual([expect.objectContaining({ total: 2, year: '2014' })]);
+  });
+});
+
 describe('summaries', () => {
   const { years } = countByYear(
     [

@@ -90,8 +90,9 @@ const toCatalogDate = (date: string): string => {
 };
 
 // Doctoral dissertations are normalized into the Diploma shape too: they
-// have no committee or document, and their English title stands in for the
-// abstract. The listing groups by mentor, so a dissertation with no known
+// have no committee, their document is the full text's address in the UKIM
+// repository (when it holds one) and a date may be only the year. The
+// listing groups by mentor, so a dissertation with no known
 // mentor is left out here, keeping the totals in step with the list.
 export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
   const response = await fetch(DOCTORAL_LIST_URL);
@@ -110,8 +111,10 @@ export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
 
         return {
           dateOfSubmission: toCatalogDate(dissertation.presented),
-          description: englishTitle === title ? '' : englishTitle,
-          fileId: null,
+          description: dissertation.abstract ?? '',
+          ...(englishTitle !== '' &&
+            englishTitle !== title && { englishTitle }),
+          fileId: dissertation.document ?? null,
           member1: '',
           member2: '',
           mentor: mentorOf(dissertation),

@@ -70,8 +70,12 @@ export const masters: Array<z.infer<typeof masterThesisSchema>> = [
 ];
 
 /* eslint-disable camelcase -- Directus field names. */
+export const DOCTORAL_DOCUMENT =
+  'https://repository.ukim.mk/server/api/core/bitstreams/1/content';
+
 export const doctoral: Array<z.infer<typeof doctoralDissertationSchema>> = [
   {
+    document: DOCTORAL_DOCUMENT,
     mentor_name: GORAN,
     presented: '2024-06-14',
     student_name: 'Vesna Dimova',

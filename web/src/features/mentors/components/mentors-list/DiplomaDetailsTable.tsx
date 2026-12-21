@@ -10,9 +10,9 @@ import { formatThesisDate } from '@/lib/format';
 import { useLanguage } from '@/lib/LanguageProvider';
 import { BREAKPOINTS, createMediaQuery } from '@/lib/media-query';
 
+import type { SectionId, StatusInfo } from '../../section';
 import type { DiplomaDetailsTableProps } from './types';
 
-import { hasDocuments, type SectionId, type StatusInfo } from '../../section';
 import { displayName } from '../../utils';
 import HighlightedText from '../HighlightedText';
 import MentorYearProfile from './MentorYearProfile';
@@ -118,14 +118,12 @@ const MobileDiplomaCard = (props: {
         <span class="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
           <DateDisplay value={props.diploma.dateOfSubmission} />
         </span>
-        <Show when={hasDocuments(props.section)}>
-          <DownloadButton
-            class="-mt-1 -mr-1.5 shrink-0"
-            getSearchAttemptId={props.getSearchAttemptId}
-            section={props.section}
-            url={url()}
-          />
-        </Show>
+        <DownloadButton
+          class="-mt-1 -mr-1.5 shrink-0"
+          getSearchAttemptId={props.getSearchAttemptId}
+          section={props.section}
+          url={url()}
+        />
       </div>
       {/* Below the status row, so an open abstract doesn't push the status
           and date far away from the title on phones. */}
@@ -200,14 +198,12 @@ const DiplomaDetailsTable = (props: DiplomaDetailsTableProps) => {
               >
                 {t().date}
               </th>
-              <Show when={hasDocuments(props.section)}>
-                <th
-                  class="w-16 pb-2 text-center font-medium"
-                  scope="col"
-                >
-                  {t().file}
-                </th>
-              </Show>
+              <th
+                class="w-16 pb-2 text-center font-medium"
+                scope="col"
+              >
+                {t().file}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -246,15 +242,13 @@ const DiplomaDetailsTable = (props: DiplomaDetailsTableProps) => {
                   <td class="py-2.5 pr-4 whitespace-nowrap text-muted-foreground tabular-nums">
                     <DateDisplay value={diploma.dateOfSubmission} />
                   </td>
-                  <Show when={hasDocuments(props.section)}>
-                    <td class="py-1.5 text-center">
-                      <DownloadButton
-                        getSearchAttemptId={props.getSearchAttemptId}
-                        section={props.section}
-                        url={props.getFileUrl(diploma.fileId)}
-                      />
-                    </td>
-                  </Show>
+                  <td class="py-1.5 text-center">
+                    <DownloadButton
+                      getSearchAttemptId={props.getSearchAttemptId}
+                      section={props.section}
+                      url={props.getFileUrl(diploma.fileId)}
+                    />
+                  </td>
                 </tr>
               )}
             </For>

@@ -91,6 +91,8 @@ export const getSubmissionYear = (value: string): null | string => {
   // Masters dates carry a time suffix ("03.07.2026 11:00"); the year lives in
   // the leading date token.
   const datePart = value.trim().split(WHITESPACE_REGEX, 1)[0] ?? '';
+  // Some doctoral dissertations are known only by their year.
+  if (SUBMISSION_YEAR_REGEX.test(datePart)) return datePart;
   const parts = datePart.split('.').filter(Boolean);
   if (parts.length !== 3) return null;
 
