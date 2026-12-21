@@ -24,8 +24,50 @@ const HEADING_REGEX =
 const JAVASCRIPT_VOID_URL = ['javascript', 'void(0)'].join(':');
 const TAG_REGEX = /<[^<>]*>/gu;
 
+const ENTITY_REGEX =
+  /&(?:#(?<decimal>\d+)|#x(?<hex>[\da-f]+)|(?<named>[a-z]+));/giu;
+const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  apos: "'",
+  nbsp: ' ',
+  quot: '"',
+};
+
+const decodeEntity = (
+  entity: string,
+  groups: Partial<Record<'decimal' | 'hex' | 'named', string>>,
+): string => {
+  if (groups.named !== undefined) {
+    return NAMED_ENTITIES[groups.named.toLowerCase()] ?? entity;
+  }
+  const code =
+    groups.hex === undefined
+      ? Number.parseInt(groups.decimal ?? '', 10)
+      : Number.parseInt(groups.hex, 16);
+  if (code === 0xa0) return ' ';
+  // Angle brackets stay escaped: decoding them after the tags are stripped
+  // would let a page's text turn into markup.
+  const kept =
+    code === 0x3c || code === 0x3e || (code >= 0xd8_00 && code <= 0xdf_ff);
+  return !kept && code > 0 && code <= 0x10_ff_ff
+    ? String.fromCodePoint(code)
+    : entity;
+};
+
+// The pages escape quotes, ampersands and non-breaking spaces in the text;
+// a non-breaking space is read as a plain space.
+// Most text has none, and the worker's CPU time is tight, so skip it.
+const decodeEntities = (text: string): string =>
+  text.includes('&')
+    ? text.replaceAll(ENTITY_REGEX, (entity: string, ...rest: unknown[]) =>
+        decodeEntity(entity, rest.at(-1) as Record<string, string | undefined>),
+      )
+    : text;
+
 const stripTags = (html: string): string =>
   html.replaceAll(TAG_REGEX, '').trim();
+
+const textOf = (html: string): string => decodeEntities(stripTags(html)).trim();
 
 const parseTableRows = (panel: string): TableRow[] => {
   const rows: TableRow[] = [];
@@ -37,7 +79,7 @@ const parseTableRows = (panel: string): TableRow[] => {
 
     if (cells.length >= 2) {
       rows.push({
-        label: stripTags(cells[0]?.groups?.cell ?? ''),
+        label: textOf(cells[0]?.groups?.cell ?? ''),
         valueCell: cells[1]?.groups?.cell ?? '',
       });
     }
@@ -57,7 +99,7 @@ const getByLabel = (rows: TableRow[], label: string): string => {
 
   const strongMatch = STRONG_REGEX.exec(row.valueCell);
 
-  return strongMatch?.groups?.text ? stripTags(strongMatch.groups.text) : '';
+  return strongMatch?.groups?.text ? textOf(strongMatch.groups.text) : '';
 };
 
 const getFileId = (rows: TableRow[]): null | string => {
@@ -102,7 +144,7 @@ export const parseDiplomas = (html: string): Diploma[] => {
 
     const headingMatch = HEADING_REGEX.exec(panel);
     const title = headingMatch?.groups?.heading
-      ? stripTags(headingMatch.groups.heading)
+      ? textOf(headingMatch.groups.heading)
       : '';
 
     return {
