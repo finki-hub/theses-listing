@@ -29,9 +29,7 @@ const ENTITY_REGEX =
 const NAMED_ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',
   apos: "'",
-  gt: '>',
-  lt: '<',
-  nbsp: '\u{A0}',
+  nbsp: ' ',
   quot: '"',
 };
 
@@ -46,10 +44,18 @@ const decodeEntity = (
     groups.hex === undefined
       ? Number.parseInt(groups.decimal ?? '', 10)
       : Number.parseInt(groups.hex, 16);
-  return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : entity;
+  if (code === 0xa0) return ' ';
+  // Angle brackets stay escaped: decoding them after the tags are stripped
+  // would let a page's text turn into markup.
+  const kept =
+    code === 0x3c || code === 0x3e || (code >= 0xd8_00 && code <= 0xdf_ff);
+  return code > 0 && code <= 0x10_ff_ff && !kept
+    ? String.fromCodePoint(code)
+    : entity;
 };
 
-// The pages escape quotes, ampersands and non-breaking spaces in the text.
+// The pages escape quotes, ampersands and non-breaking spaces in the text;
+// a non-breaking space is read as a plain space.
 // Most text has none, and the worker's CPU time is tight, so skip it.
 const decodeEntities = (text: string): string =>
   text.includes('&')

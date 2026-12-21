@@ -10,7 +10,7 @@ const page = `<div class="panel panel-default">
 <table>
 ${row('Студент', '221045 - Нела&nbsp;Николова')}
 ${row('Ментор', 'Иван Китановски')}
-${row('Краток опис', 'Апликација за O&#39;Reilly &#x41;PI &#232; &bogus; &#0;')}
+${row('Краток опис', 'Апликација за O&#39;Reilly &#x41;PI &#232; &bogus; &#0; &#xD800; &lt;b&#62;')}
 </table>
 </div>`;
 
