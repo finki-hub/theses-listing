@@ -1,3 +1,4 @@
+import { type SectionId, tracksProgress } from './section';
 import { parseToneFilter, TONE_FILTER_PREFIX } from './selectors';
 import {
   type InitialMentorsPageState,
@@ -16,17 +17,22 @@ const isSortField = (value: null | string): value is SortField =>
 
 const DEFAULT_SORT_FIELD: SortField = 'totalDiplomas';
 
+// A section that tracks no progress hides the status filter and the
+// in-progress sort, so links carrying either fall back to the defaults.
 export const getInitialMentorsPageState = (
   initialSearch = location.search,
+  section: SectionId = 'diplomas',
 ): InitialMentorsPageState => {
   const params = new URLSearchParams(initialSearch);
+  const progressTracked = tracksProgress(section);
 
   const sortField = params.get('sort');
   const sortDirection = params.get('dir');
 
-  const nextSortField: SortField = isSortField(sortField)
-    ? sortField
-    : DEFAULT_SORT_FIELD;
+  const nextSortField: SortField =
+    isSortField(sortField) && (progressTracked || sortField !== 'inProgress')
+      ? sortField
+      : DEFAULT_SORT_FIELD;
 
   const defaultDirectionForField: SortDirection = isCountSort(nextSortField)
     ? 'desc'
@@ -46,7 +52,9 @@ export const getInitialMentorsPageState = (
     ),
   ];
   const search = params.get('q')?.trim();
-  const statusParam = params.get('status')?.trim() ?? '';
+  const statusParam = progressTracked
+    ? (params.get('status')?.trim() ?? '')
+    : '';
   // Old links may name a state that is no longer offered; show everything.
   const statusFilter =
     statusParam.startsWith(TONE_FILTER_PREFIX) &&

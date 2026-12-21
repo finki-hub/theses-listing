@@ -26,3 +26,23 @@ describe('status from the URL', () => {
     expect(getInitialMentorsPageState(search).statusFilter).toBe(status);
   });
 });
+
+describe('a section without progress', () => {
+  it('drops the status filter and the in-progress sort from the URL', () => {
+    const state = getInitialMentorsPageState(
+      '?status=tone%3Aprogress&sort=inProgress&year=2024',
+      'doctoral',
+    );
+
+    expect(state.statusFilter).toBe('');
+    expect(state.sortField).toBe('totalDiplomas');
+    expect(state.sortDirection).toBe('desc');
+    expect(state.yearFilter).toBe('2024');
+  });
+
+  it('keeps the other sorts', () => {
+    expect(
+      getInitialMentorsPageState('?sort=mentor', 'doctoral').sortField,
+    ).toBe('mentor');
+  });
+});

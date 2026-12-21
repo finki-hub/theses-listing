@@ -226,7 +226,7 @@ export const useMentorsPageState = (
   language: Accessor<Language> = () => 'mk',
   initialSearch?: string,
 ) => {
-  const initialState = getInitialMentorsPageState(initialSearch);
+  const initialState = getInitialMentorsPageState(initialSearch, config.id);
   const [isStale, setIsStale] = createSignal(false);
   const [lastUpdatedAt, setLastUpdatedAt] = createSignal<null | string>(null);
   const [loadError, setLoadError] = createSignal<Error | null>(null);
