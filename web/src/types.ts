@@ -9,6 +9,8 @@ export const diplomaSchema = z.object({
   member1: z.string(),
   member2: z.string(),
   mentor: z.string(),
+  // Only doctoral dissertations: their page in the UKIM repository.
+  repositoryUrl: z.string().optional(),
   status: z.string(),
   student: z.string(),
   title: z.string(),
@@ -40,6 +42,8 @@ export const doctoralDissertationSchema = z.object({
   mentor_name: z.string().nullable(),
   // YYYY-MM-DD, or YYYY when only the year is known.
   presented: z.string(),
+  // The dissertation's page in the UKIM repository.
+  repository: z.string().nullable().optional(),
   student_name: z.string(),
   title: z.string().nullable(),
   title_en: z.string().nullable(),

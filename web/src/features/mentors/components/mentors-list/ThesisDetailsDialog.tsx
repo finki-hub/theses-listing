@@ -1,7 +1,14 @@
 import type { JSX } from '@solidjs/web';
 
 import { Dialog } from '@kobalte/core/dialog';
-import { ChevronLeft, ChevronRight, Link, Search, X } from '@lucide/solid';
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Link,
+  Search,
+  X,
+} from '@lucide/solid';
 import { createEffect, createMemo, For, Show } from 'solid-js';
 import { toast } from 'solid-sonner';
 
@@ -109,6 +116,32 @@ const DocumentRow = (props: {
         </span>
       </div>
     </DetailRow>
+  );
+};
+
+// A doctoral dissertation's page in the UKIM repository, when it has one.
+const RepositoryRow = (props: { url: string | undefined }) => {
+  const { t } = useLanguage();
+
+  return (
+    <Show when={props.url}>
+      {(url) => (
+        <DetailRow label={t().repository}>
+          <a
+            class="inline-flex items-center gap-1.5 rounded-sm text-primary underline-offset-2 ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            href={url()}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {new URL(url()).host}
+            <ExternalLink
+              aria-hidden="true"
+              class="size-3.5 shrink-0"
+            />
+          </a>
+        </DetailRow>
+      )}
+    </Show>
   );
 };
 
@@ -368,6 +401,7 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                         getSearchAttemptId={props.getSearchAttemptId}
                         section={props.section}
                       />
+                      <RepositoryRow url={diploma().repositoryUrl} />
                     </dl>
 
                     <Show when={abstract().length > 0}>

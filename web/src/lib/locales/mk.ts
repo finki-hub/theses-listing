@@ -43,6 +43,7 @@ export const mk = {
   notifications: 'Известувања',
   previousThesis: 'Претходен труд',
   refreshPending: 'Се подготвува освежување…',
+  repository: 'Репозиториум',
   retry: 'Обиди се повторно',
   search: 'Пребарување',
   searchPerson: 'Пребарај „{name}“',

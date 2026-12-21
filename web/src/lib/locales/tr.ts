@@ -43,6 +43,7 @@ export const tr = {
   notifications: 'Bildirimler',
   previousThesis: 'Önceki tez',
   refreshPending: 'Güncelleme hazırlanıyor…',
+  repository: 'Depo',
   retry: 'Tekrar dene',
   search: 'Ara',
   searchPerson: '“{name}” için ara',
