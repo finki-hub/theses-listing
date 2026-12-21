@@ -20,7 +20,11 @@ import {
   formatUpdatedAt,
 } from './format';
 import { interpolate, isLanguage, languageNames, translations } from './i18n';
-import { localizeHtml, updatePageMetadata } from './page-metadata';
+import {
+  localizeHtml,
+  sectionPages,
+  updatePageMetadata,
+} from './page-metadata';
 import { readBrowserStorage, writeBrowserStorage } from './safe-storage';
 import { statusTranslations } from './status-catalog';
 import { getStatusLabel, matchesStatusSearch } from './statuses';
@@ -242,5 +246,21 @@ describe('localization', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('section pages', () => {
+  it('renders each section page with its own metadata', async () => {
+    const source = await readFile('index.html', 'utf8');
+    const html = localizeHtml(source, 'mk', 'doctoral');
+    expect(html).toContain(`<title>${sectionTitle('mk', 'doctoral')}</title>`);
+    expect(html).toContain(
+      '<link rel="canonical" href="https://theses.finki-hub.com/doctoral" />',
+    );
+    expect(sectionPages).toEqual({
+      diplomas: 'index.html',
+      doctoral: 'doctoral.html',
+      masters: 'masters.html',
+    });
   });
 });

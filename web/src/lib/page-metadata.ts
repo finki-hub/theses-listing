@@ -10,6 +10,14 @@ const sectionPaths: Record<SectionId, string> = {
   masters: '/masters',
 };
 
+// The HTML file the build writes for each section, so crawlers and link
+// previews see that section's metadata before JavaScript runs.
+export const sectionPages: Readonly<Record<SectionId, string>> = {
+  diplomas: 'index.html',
+  doctoral: 'doctoral.html',
+  masters: 'masters.html',
+};
+
 const openGraphLocales: Record<Language, string> = {
   en: 'en_GB',
   mk: 'mk_MK',
@@ -45,9 +53,10 @@ const escapeHtml = (value: string): string =>
 export const localizeHtml = (
   html: string,
   language: Language = 'mk',
+  section: SectionId = 'diplomas',
 ): string => {
   let localized = html;
-  const entries = Object.entries(getPageMetadata(language));
+  const entries = Object.entries(getPageMetadata(language, section));
   for (const [key, value] of entries) {
     localized = localized.replaceAll(`__LOCALIZED_${key.toUpperCase()}__`, () =>
       escapeHtml(value),

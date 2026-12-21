@@ -314,6 +314,21 @@ test('changes the interface language from the keyboard', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'mk');
 });
 
+test('serves each section its own metadata before JavaScript runs', async ({
+  request,
+}) => {
+  const pages = [
+    ['/', 'Ментори и дипломски трудови'],
+    ['/masters', 'Ментори и магистерски трудови'],
+    ['/doctoral', 'Ментори и докторски дисертации'],
+  ] as const;
+  for (const [path, title] of pages) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain(`<title>${title}`);
+  }
+});
+
 test('hard-loads the /mentors route', async ({ page }) => {
   await mockCatalogs(page);
   await page.goto('/mentors');
