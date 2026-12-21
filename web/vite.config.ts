@@ -23,23 +23,33 @@ const devMetadata: Plugin = {
 const sectionPagesPlugin: Plugin = {
   apply: "build",
   name: "section-pages",
-  writeBundle: (options, bundle) => {
+  // The emitted index.html still holds the placeholders, so fail the build
+  // rather than ship them if it cannot be localized.
+  writeBundle(options, bundle) {
     const index = bundle["index.html"];
-    if (index?.type !== "asset" || !options.dir) return;
-    const template = String(index.source);
-    for (const [section, file] of Object.entries(sectionPages)) {
-      writeFileSync(
-        join(options.dir, file),
-        localizeHtml(template, "mk", section as SectionId),
-      );
+    if (index?.type !== "asset" || !options.dir) {
+      this.error("section-pages: index.html is missing from the bundle");
     }
-    writeFileSync(
-      join(options.dir, "404.html"),
-      localizeHtml(template).replace(
-        "<head>",
-        '<head>\n    <meta name="robots" content="noindex" />',
-      ),
-    );
+    const template = String(index.source);
+    const pages: Array<[string, string]> = [
+      ...Object.entries(sectionPages).map(([section, file]): [string, string] => [
+        file,
+        localizeHtml(template, "mk", section as SectionId),
+      ]),
+      [
+        "404.html",
+        localizeHtml(template).replace(
+          "<head>",
+          '<head>\n    <meta name="robots" content="noindex" />',
+        ),
+      ],
+    ];
+    for (const [file, html] of pages) {
+      if (html.includes("__LOCALIZED_")) {
+        this.error(`section-pages: ${file} has unreplaced placeholders`);
+      }
+      writeFileSync(join(options.dir, file), html);
+    }
   },
 };
 
