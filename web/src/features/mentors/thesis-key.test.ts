@@ -34,6 +34,19 @@ describe('thesis keys', () => {
     expect(getThesisKey(thesis)).toMatch(KEY_REGEX);
   });
 
+  it('counts a run of spaces as one, and still finds older links', () => {
+    const spaced = { ...thesis, student: 'Иван  Стојанов' };
+
+    expect(getThesisKey(spaced)).toBe(getThesisKey(thesis));
+    expect(
+      findThesisByKey([toDiploma(spaced)], getThesisKey(thesis))?.student,
+    ).toBe('Иван  Стојанов');
+    // The key this thesis had while spacing still counted.
+    expect(findThesisByKey([toDiploma(spaced)], '10qmwww')?.student).toBe(
+      'Иван  Стојанов',
+    );
+  });
+
   it('tells theses apart by student, title and mentor', () => {
     const key = getThesisKey(thesis);
 

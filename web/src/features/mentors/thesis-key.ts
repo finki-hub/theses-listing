@@ -5,13 +5,11 @@ const FNV_PRIME = 0x01_00_01_93;
 
 // The catalogs carry no thesis id, so links name a thesis by a short hash of
 // its student, title and mentor (32-bit FNV-1a), which survive the hourly
-// refresh. Dates are left out: presentations get rescheduled.
-export const getThesisKey = (
-  diploma: Pick<Diploma, 'mentor' | 'student' | 'title'>,
-) => {
-  const source = [diploma.student, diploma.title, diploma.mentor]
-    .map((part) => part.trim())
-    .join('\n');
+// refresh. Dates are left out: presentations get rescheduled. Runs of spaces
+// count as one, so other FINKI Hub services, which tidy the spacing, can link
+// a thesis too.
+const hashKey = (parts: readonly string[]) => {
+  const source = parts.join('\n');
   let hash = FNV_OFFSET_BASIS;
   for (const char of source) {
     // eslint-disable-next-line no-bitwise -- FNV-1a mixes with XOR.
@@ -22,10 +20,24 @@ export const getThesisKey = (
   return (hash >>> 0).toString(36);
 };
 
+type KeyParts = Pick<Diploma, 'mentor' | 'student' | 'title'>;
+
+const partsOf = (diploma: KeyParts) =>
+  [diploma.student, diploma.title, diploma.mentor].map((part) => part.trim());
+
+export const getThesisKey = (diploma: KeyParts) =>
+  hashKey(partsOf(diploma).map((part) => part.replaceAll(/\s+/gu, ' ')));
+
+// Links shared before the spacing was tidied keep working.
+const getLegacyThesisKey = (diploma: KeyParts) => hashKey(partsOf(diploma));
+
 export const findThesisByKey = (
   diplomas: readonly Diploma[],
   key: string,
 ): Diploma | undefined =>
   key.length === 0
     ? undefined
-    : diplomas.find((diploma) => getThesisKey(diploma) === key);
+    : diplomas.find(
+        (diploma) =>
+          getThesisKey(diploma) === key || getLegacyThesisKey(diploma) === key,
+      );
