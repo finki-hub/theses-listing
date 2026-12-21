@@ -43,6 +43,7 @@ export const sq = {
   notifications: 'Njoftime',
   previousThesis: 'Punimi i mëparshëm',
   refreshPending: 'Po përgatitet përditësimi…',
+  repository: 'Repozitori',
   retry: 'Provo përsëri',
   search: 'Kërko',
   searchPerson: 'Kërko „{name}“',

@@ -118,6 +118,9 @@ export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
           member1: '',
           member2: '',
           mentor: mentorOf(dissertation),
+          ...(dissertation.repository?.startsWith('https://') === true && {
+            repositoryUrl: dissertation.repository,
+          }),
           status: DOCTORAL_STATUS,
           student: dissertation.student_name,
           title,

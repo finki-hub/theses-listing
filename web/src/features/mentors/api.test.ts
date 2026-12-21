@@ -73,6 +73,7 @@ describe('fetchDoctoralDissertations', () => {
                 mentor: { name: 'Ментор' },
                 mentor_name: 'Ментор (како е напишано)',
                 presented: '2012-05-17',
+                repository: 'https://repository.ukim.mk/handle/1',
                 student_name: 'Кандидат',
                 title: 'Наслов',
                 title_en: 'Title',
@@ -81,6 +82,8 @@ describe('fetchDoctoralDissertations', () => {
                 mentor_name: 'Ментор',
                 // Known only by its year.
                 presented: '2013',
+                // Not kept: only a full secure address is linked.
+                repository: '/handle/2',
                 student_name: 'Друг кандидат',
                 title: null,
                 title_en: 'English only',
@@ -112,6 +115,7 @@ describe('fetchDoctoralDissertations', () => {
           member1: '',
           member2: '',
           mentor: 'Ментор',
+          repositoryUrl: 'https://repository.ukim.mk/handle/1',
           status: DOCTORAL_STATUS,
           student: 'Кандидат',
           title: 'Наслов',

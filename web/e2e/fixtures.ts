@@ -73,11 +73,15 @@ export const masters: Array<z.infer<typeof masterThesisSchema>> = [
 export const DOCTORAL_DOCUMENT =
   'https://repository.ukim.mk/server/api/core/bitstreams/1/content';
 
+export const DOCTORAL_REPOSITORY_PAGE =
+  'https://repository.ukim.mk/handle/20.500.12188/1';
+
 export const doctoral: Array<z.infer<typeof doctoralDissertationSchema>> = [
   {
     document: DOCTORAL_DOCUMENT,
     mentor_name: GORAN,
     presented: '2024-06-14',
+    repository: DOCTORAL_REPOSITORY_PAGE,
     student_name: 'Vesna Dimova',
     title: 'Graph neural networks for traffic forecasting',
     title_en: 'Graph neural networks for traffic forecasting (EN)',

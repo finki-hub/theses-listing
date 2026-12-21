@@ -41,6 +41,7 @@ export const en = {
   notifications: 'Notifications',
   previousThesis: 'Previous thesis',
   refreshPending: 'Preparing a refresh…',
+  repository: 'Repository',
   retry: 'Try again',
   search: 'Search',
   searchPerson: 'Search for “{name}”',

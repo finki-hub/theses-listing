@@ -5,6 +5,7 @@ import type { Diploma } from '../src/types';
 import {
   createLongCatalog,
   DOCTORAL_DOCUMENT,
+  DOCTORAL_REPOSITORY_PAGE,
   masters,
   mockCatalogs,
   useEnglish,
@@ -154,6 +155,21 @@ test('switches to doctoral dissertations and keeps the search', async ({
   const document = page.getByRole('link', { name: 'Download' }).first();
   await expect(document).toHaveAttribute('href', DOCTORAL_DOCUMENT);
   await expect(document).toHaveAttribute('target', '_blank');
+  // The details link the dissertation's page in the repository.
+  await page
+    .getByRole('button', {
+      name: 'Graph neural networks for traffic forecasting',
+    })
+    .first()
+    .click();
+  const repositoryPage = page
+    .getByRole('dialog')
+    .getByRole('link', { name: 'repository.ukim.mk' });
+  await expect(repositoryPage).toHaveAttribute(
+    'href',
+    DOCTORAL_REPOSITORY_PAGE,
+  );
+  await page.keyboard.press('Escape');
   // Dissertations come without workflow or refresh time, so the controls for
   // those don't show.
   await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0);
