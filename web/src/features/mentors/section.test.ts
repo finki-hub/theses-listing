@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DOCTORAL_STATUS } from './api';
 import {
+  columnCount,
   DIPLOMAS_SECTION,
   DOCTORAL_SECTION,
   getStatusInfo,
@@ -55,5 +56,14 @@ describe('getStatusInfo', () => {
     expect(getStatusInfo(DOCTORAL_SECTION, DOCTORAL_STATUS).tone).toBe(
       'complete',
     );
+  });
+});
+
+describe('columnCount', () => {
+  it('drops the in-progress column for doctoral dissertations', () => {
+    expect(columnCount('diplomas', true)).toBe(4);
+    expect(columnCount('masters', false)).toBe(3);
+    expect(columnCount('doctoral', true)).toBe(3);
+    expect(columnCount('doctoral', false)).toBe(2);
   });
 });

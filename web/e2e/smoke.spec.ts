@@ -148,8 +148,14 @@ test('switches to doctoral dissertations and keeps the search', async ({
   await expect(
     page.getByText('Graph neural networks for traffic forecasting').first(),
   ).toBeVisible();
-  // Dissertations come without documents, so no download control shows.
+  // Dissertations come without documents, workflow or refresh time, so the
+  // controls for those don't show.
   await expect(page.getByRole('columnheader', { name: 'File' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'In progress' })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText('Last updated')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
 });
 

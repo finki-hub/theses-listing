@@ -65,6 +65,8 @@ export type MentorTableHeaderProps = SortControlsProps & {
 
 export type SortControlsProps = {
   onSort: (field: SortField) => void;
+  // Off where theses are never in progress (see tracksProgress).
+  showInProgress: boolean;
   sortDirection: SortDirection;
   sortField: SortField;
 };

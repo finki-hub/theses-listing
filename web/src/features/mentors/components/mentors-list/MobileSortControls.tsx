@@ -1,3 +1,5 @@
+import { Show } from 'solid-js';
+
 import { useLanguage } from '@/lib/LanguageProvider';
 
 import type { SortField } from '../../types';
@@ -48,13 +50,15 @@ const MobileSortControls = (props: SortControlsProps) => {
           sortDirection={props.sortDirection}
           sortField={props.sortField}
         />
-        <SortButton
-          field="inProgress"
-          label={t().sortInProgress}
-          onSort={props.onSort}
-          sortDirection={props.sortDirection}
-          sortField={props.sortField}
-        />
+        <Show when={props.showInProgress}>
+          <SortButton
+            field="inProgress"
+            label={t().sortInProgress}
+            onSort={props.onSort}
+            sortDirection={props.sortDirection}
+            sortField={props.sortField}
+          />
+        </Show>
         <SortButton
           field="mentor"
           label={t().sortMentor}
