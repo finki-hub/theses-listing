@@ -12,6 +12,7 @@ import {
   PAGE_SIZE,
 } from '@/fetch.js';
 
+import { fetchSheetTheses, mergeTheses } from './sheet.js';
 import { parseMasterTheses } from './utils.js';
 
 const CACHE_KEY = 'https://magisterski-api.finki-hub.com/masters';
@@ -53,6 +54,21 @@ const fetchAllMasterTheses = async (
   return theses;
 };
 
+// The thesis system's list with the older theses from FINKI's sheet. An empty
+// system list still fails (a sign the login failed), and either source failing
+// serves the last good list rather than caching a partial one.
+const fetchAllWithSheet = async (
+  auth: AuthManager,
+  signal: AbortSignal,
+): Promise<MasterThesis[]> => {
+  const [system, sheet] = await Promise.all([
+    fetchAllMasterTheses(auth, signal),
+    fetchSheetTheses(signal),
+  ]);
+
+  return system.length === 0 ? [] : mergeTheses(system, sheet);
+};
+
 const app = createCatalogApp({
   analytics: ANALYTICS,
   cacheKey: CACHE_KEY,
@@ -70,7 +86,7 @@ const app = createCatalogApp({
     path: '/masters/download/:id',
   },
   emptyError: 'No master theses found — authentication may have failed',
-  fetchItems: fetchAllMasterTheses,
+  fetchItems: fetchAllWithSheet,
   listPath: '/masters',
   staleTtlSeconds: MASTERS_LIST_STALE_TTL,
   timeoutMs: UPSTREAM_TIMEOUT_MS,
