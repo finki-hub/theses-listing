@@ -24,8 +24,42 @@ const HEADING_REGEX =
 const JAVASCRIPT_VOID_URL = ['javascript', 'void(0)'].join(':');
 const TAG_REGEX = /<[^<>]*>/gu;
 
+const ENTITY_REGEX =
+  /&(?:#(?<decimal>\d+)|#x(?<hex>[\da-f]+)|(?<named>[a-z]+));/giu;
+const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  apos: "'",
+  gt: '>',
+  lt: '<',
+  nbsp: '\u{A0}',
+  quot: '"',
+};
+
+const decodeEntity = (
+  entity: string,
+  groups: Partial<Record<'decimal' | 'hex' | 'named', string>>,
+): string => {
+  if (groups.named !== undefined) {
+    return NAMED_ENTITIES[groups.named.toLowerCase()] ?? entity;
+  }
+  const code =
+    groups.hex === undefined
+      ? Number.parseInt(groups.decimal ?? '', 10)
+      : Number.parseInt(groups.hex, 16);
+  return code > 0 && code <= 0x10_ff_ff ? String.fromCodePoint(code) : entity;
+};
+
+// The pages escape quotes, ampersands and non-breaking spaces in the text.
+// Most text has none, and the worker's CPU time is tight, so skip it.
+const decodeEntities = (text: string): string =>
+  text.includes('&')
+    ? text.replaceAll(ENTITY_REGEX, (entity: string, ...rest: unknown[]) =>
+        decodeEntity(entity, rest.at(-1) as Record<string, string | undefined>),
+      )
+    : text;
+
 const stripTags = (html: string): string =>
-  html.replaceAll(TAG_REGEX, '').trim();
+  decodeEntities(html.replaceAll(TAG_REGEX, '')).trim();
 
 const parseTableRows = (panel: string): TableRow[] => {
   const rows: TableRow[] = [];
