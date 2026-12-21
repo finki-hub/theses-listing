@@ -2,7 +2,7 @@
 # Rewrite to `/`: a target of `/index.html` makes Pages redirect to `/`.
 /mentors / 200
 /mentors/ / 200
-/masters / 200
-/masters/ / 200
-/doctoral / 200
-/doctoral/ / 200
+# /masters and /doctoral are served from masters.html and doctoral.html,
+# which carry their own metadata; a rule here would win over those files.
+/masters/ /masters 301
+/doctoral/ /doctoral 301
