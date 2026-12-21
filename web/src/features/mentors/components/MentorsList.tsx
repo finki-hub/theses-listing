@@ -11,6 +11,7 @@ import type {
   MentorsListProps,
 } from './mentors-list/types';
 
+import { columnCount, tracksProgress } from '../section';
 import { type FilteredMentorSummary, isCountSort } from '../types';
 import MentorMobileCard from './mentors-list/MentorMobileCard';
 import MentorRow from './mentors-list/MentorRow';
@@ -86,6 +87,7 @@ const MentorsList = (props: MentorsListProps) => {
         <>
           <MobileSortControls
             onSort={props.onSort}
+            showInProgress={tracksProgress(props.section)}
             sortDirection={props.sortDirection}
             sortField={props.sortField}
           />
@@ -119,6 +121,7 @@ const MentorsList = (props: MentorsListProps) => {
           <MentorTableHeader
             countHeaderLabel={props.tableCountHeader}
             onSort={props.onSort}
+            showInProgress={tracksProgress(props.section)}
             showRank={isCountSort(props.sortField)}
             sortDirection={props.sortDirection}
             sortField={props.sortField}
@@ -129,7 +132,10 @@ const MentorsList = (props: MentorsListProps) => {
                 <TableRow class="hover:bg-transparent">
                   <TableCell
                     class="whitespace-normal"
-                    colspan={isCountSort(props.sortField) ? 4 : 3}
+                    colspan={columnCount(
+                      props.section,
+                      isCountSort(props.sortField),
+                    )}
                   >
                     <EmptyState
                       hasActiveFilters={props.hasActiveFilters}

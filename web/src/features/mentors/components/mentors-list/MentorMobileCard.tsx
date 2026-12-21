@@ -7,6 +7,7 @@ import { useLanguage } from '@/lib/LanguageProvider';
 
 import type { MentorListItemProps } from './types';
 
+import { tracksProgress } from '../../section';
 import { displayName } from '../../utils';
 import HighlightedText from '../HighlightedText';
 import DiplomaCountBadge from './DiplomaCountBadge';
@@ -49,12 +50,14 @@ const MentorMobileCard = (props: MentorListItemProps) => {
                   text={displayName(props.summary.mentor, language())}
                 />
               </div>
-              <div class="mt-0.5 text-xs">
-                <InProgressCount
-                  count={props.summary.inProgressCount}
-                  withLabel
-                />
-              </div>
+              <Show when={tracksProgress(props.section)}>
+                <div class="mt-0.5 text-xs">
+                  <InProgressCount
+                    count={props.summary.inProgressCount}
+                    withLabel
+                  />
+                </div>
+              </Show>
             </div>
             <DiplomaCountBadge
               compact

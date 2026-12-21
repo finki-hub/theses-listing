@@ -8,8 +8,12 @@ import { interpolate } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageProvider';
 import { getStatusLabel } from '@/lib/statuses';
 
-import type { SectionId, StatusTone } from '../section';
-
+import {
+  reportsRefreshTime,
+  type SectionId,
+  type StatusTone,
+  tracksProgress,
+} from '../section';
 import { FILTERABLE_TONES, RECENT_FILTER, toneFilterValue } from '../selectors';
 import MentorsSearchInput from './MentorsSearchInput';
 import StatusToneFilter from './StatusToneFilter';
@@ -68,46 +72,48 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
         </div>
 
         <div class="grid grid-cols-2 gap-3 xl:grid-cols-[minmax(180px,1fr)_minmax(140px,0.85fr)] xl:items-end">
-          <label class="block space-y-1.5">
-            <span class={fieldLabelClass}>{t().status}</span>
-            <NativeSelect
-              onChange={(event) => {
-                props.setStatusFilter(event.currentTarget.value);
-              }}
-              value={props.statusFilter}
-            >
-              <option
-                selected={props.statusFilter === ''}
-                value=""
+          <Show when={tracksProgress(props.section)}>
+            <label class="block space-y-1.5">
+              <span class={fieldLabelClass}>{t().status}</span>
+              <NativeSelect
+                onChange={(event) => {
+                  props.setStatusFilter(event.currentTarget.value);
+                }}
+                value={props.statusFilter}
               >
-                {t().allStatuses}
-              </option>
-              <optgroup label={t().statusState}>
-                <For each={FILTERABLE_TONES}>
-                  {(tone) => (
-                    <option
-                      selected={props.statusFilter === toneFilterValue(tone)}
-                      value={toneFilterValue(tone)}
-                    >
-                      {toneLabel(tone)}
-                    </option>
-                  )}
-                </For>
-              </optgroup>
-              <optgroup label={t().statusDetailed}>
-                <For each={props.statusOptions}>
-                  {(status) => (
-                    <option
-                      selected={props.statusFilter === status}
-                      value={status}
-                    >
-                      {getStatusLabel(status, props.section, language())}
-                    </option>
-                  )}
-                </For>
-              </optgroup>
-            </NativeSelect>
-          </label>
+                <option
+                  selected={props.statusFilter === ''}
+                  value=""
+                >
+                  {t().allStatuses}
+                </option>
+                <optgroup label={t().statusState}>
+                  <For each={FILTERABLE_TONES}>
+                    {(tone) => (
+                      <option
+                        selected={props.statusFilter === toneFilterValue(tone)}
+                        value={toneFilterValue(tone)}
+                      >
+                        {toneLabel(tone)}
+                      </option>
+                    )}
+                  </For>
+                </optgroup>
+                <optgroup label={t().statusDetailed}>
+                  <For each={props.statusOptions}>
+                    {(status) => (
+                      <option
+                        selected={props.statusFilter === status}
+                        value={status}
+                      >
+                        {getStatusLabel(status, props.section, language())}
+                      </option>
+                    )}
+                  </For>
+                </optgroup>
+              </NativeSelect>
+            </label>
+          </Show>
 
           <label class="block space-y-1.5">
             <span class={fieldLabelClass}>{t().year}</span>
@@ -144,13 +150,15 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
         </div>
       </div>
 
-      <div class="mt-3">
-        <StatusToneFilter
-          counts={props.toneCounts}
-          onChange={props.setStatusFilter}
-          value={props.statusFilter}
-        />
-      </div>
+      <Show when={tracksProgress(props.section)}>
+        <div class="mt-3">
+          <StatusToneFilter
+            counts={props.toneCounts}
+            onChange={props.setStatusFilter}
+            value={props.statusFilter}
+          />
+        </div>
+      </Show>
 
       <div class="mt-3 flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -182,7 +190,9 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
             </Button>
           </Show>
         </div>
-        <div>{interpolate(t().lastUpdated, { date: date() })}</div>
+        <Show when={reportsRefreshTime(props.section)}>
+          <div>{interpolate(t().lastUpdated, { date: date() })}</div>
+        </Show>
       </div>
     </div>
   );
