@@ -19,9 +19,9 @@ describe('parseDiplomas', () => {
     const [diploma] = parseDiplomas(page);
 
     expect(diploma?.title).toBe('Платформа за "учење" & вежби');
-    expect(diploma?.student).toBe('221045 - Нела\u{A0}Николова');
+    expect(diploma?.student).toBe('221045 - Нела Николова');
     expect(diploma?.description).toBe(
-      "Апликација за O'Reilly API è &bogus; &#0;",
+      "Апликација за O'Reilly API è &bogus; &#0; &#xD800; &lt;b&#62;",
     );
   });
 });

@@ -49,7 +49,7 @@ const decodeEntity = (
   // would let a page's text turn into markup.
   const kept =
     code === 0x3c || code === 0x3e || (code >= 0xd8_00 && code <= 0xdf_ff);
-  return code > 0 && code <= 0x10_ff_ff && !kept
+  return !kept && code > 0 && code <= 0x10_ff_ff
     ? String.fromCodePoint(code)
     : entity;
 };
