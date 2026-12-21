@@ -54,30 +54,16 @@ const fetchAllMasterTheses = async (
   return theses;
 };
 
-const sheetOrNothing = async (signal: AbortSignal): Promise<MasterThesis[]> => {
-  try {
-    return await fetchSheetTheses(signal);
-  } catch (error) {
-    console.warn(
-      JSON.stringify({
-        event: 'masters_sheet_failed',
-        message: error instanceof Error ? error.message : 'unknown',
-      }),
-    );
-    return [];
-  }
-};
-
 // The thesis system's list with the older theses from FINKI's sheet. An empty
-// system list still fails (a sign the login failed), and the sheet being down
-// leaves the system's list as it is.
+// system list still fails (a sign the login failed), and either source failing
+// serves the last good list rather than caching a partial one.
 const fetchAllWithSheet = async (
   auth: AuthManager,
   signal: AbortSignal,
 ): Promise<MasterThesis[]> => {
   const [system, sheet] = await Promise.all([
     fetchAllMasterTheses(auth, signal),
-    sheetOrNothing(signal),
+    fetchSheetTheses(signal),
   ]);
 
   return system.length === 0 ? [] : mergeTheses(system, sheet);

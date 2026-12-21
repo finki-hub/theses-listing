@@ -81,12 +81,23 @@ describe('master theses sheet', () => {
     const merged = mergeTheses(system, [
       thesis('Марко Петров', 'Стар наслов'),
       thesis('Друг Студент', 'НОВ НАСЛОВ.'),
+      { ...thesis('Марко Петров', 'Друг наслов'), mentor: 'Друг Ментор' },
       thesis('Трет Студент', 'Трет наслов'),
     ]);
 
-    expect(merged.map((item) => item.student)).toStrictEqual([
-      '249048 - Петров Марко',
-      'Трет Студент',
+    // Another Марко Петров, with another mentor, defended a thesis of his own.
+    expect(merged.map((item) => item.title)).toStrictEqual([
+      'Нов наслов',
+      'Друг наслов',
+      'Трет наслов',
     ]);
+  });
+
+  it('reads a sheet that starts with a byte order mark', () => {
+    expect(
+      parseSheetTheses(
+        '\u{FEFF}Име и презиме,Тема,Ментор,Датум на одбрана\nА Б,Наслов,проф. Ц Д,01.01.2015',
+      ),
+    ).toHaveLength(1);
   });
 });

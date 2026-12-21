@@ -179,7 +179,9 @@ export const parseCsv = (text: string): string[][] => {
 const tidy = (value = ''): string => value.replaceAll(/\s+/gu, ' ').trim();
 
 export const parseSheetTheses = (csv: string): MasterThesis[] => {
-  const [header, ...rows] = parseCsv(csv);
+  const [header, ...rows] = parseCsv(
+    csv.startsWith('\u{FEFF}') ? csv.slice(1) : csv,
+  );
   if (header === undefined) return [];
 
   const column = (name: string) =>
@@ -231,21 +233,26 @@ const nameKey = (student: string): string =>
 const titleKey = (title: string): string =>
   (title.toLocaleLowerCase('mk').match(WORD) ?? []).join(' ');
 
+const duplicateKey = (thesis: MasterThesis): string =>
+  `${nameKey(thesis.student)}\n${thesis.mentor}`;
+
 // The thesis system's records, then the sheet's theses it does not hold: the
-// system's record is the richer one (committee, abstract, document).
+// system's record is the richer one (committee, abstract, document). A sheet
+// row is the same thesis when its title matches, or when the same student
+// had the same mentor (titles get reworded or translated before the defense).
 export const mergeTheses = (
   system: readonly MasterThesis[],
   sheet: readonly MasterThesis[],
 ): MasterThesis[] => {
-  const names = new Set(system.map((thesis) => nameKey(thesis.student)));
   const titles = new Set(system.map((thesis) => titleKey(thesis.title)));
+  const students = new Set(system.map((thesis) => duplicateKey(thesis)));
 
   return [
     ...system,
     ...sheet.filter(
       (thesis) =>
-        !names.has(nameKey(thesis.student)) &&
-        !titles.has(titleKey(thesis.title)),
+        !titles.has(titleKey(thesis.title)) &&
+        !students.has(duplicateKey(thesis)),
     ),
   ];
 };
