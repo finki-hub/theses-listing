@@ -30,6 +30,8 @@ export const mastersResponseSchema = z.array(masterThesisSchema);
 
 /* eslint-disable camelcase -- Directus field names. */
 export const doctoralDissertationSchema = z.object({
+  // The matched staff member, whose name is spelled as in the other catalogs.
+  mentor: z.object({ name: z.string() }).nullable().optional(),
   mentor_name: z.string().nullable(),
   presented: z.string(),
   student_name: z.string(),
@@ -43,6 +45,8 @@ export const doctoralResponseSchema = z.object({
 });
 
 export type Diploma = z.infer<typeof diplomaSchema>;
+
+export type DoctoralDissertation = z.infer<typeof doctoralDissertationSchema>;
 
 export type MentorSummary = {
   diplomas: Diploma[];

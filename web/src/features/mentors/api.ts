@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   type Diploma,
   diplomasResponseSchema,
+  type DoctoralDissertation,
   doctoralResponseSchema,
   mastersResponseSchema,
 } from '@/types';
@@ -75,6 +76,11 @@ export const DOCTORAL_STATUS = 'Одбранета';
 
 const ISO_DATE_REGEX = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u;
 
+// The matched staff member's name, so that spellings of one mentor group
+// together; the name as written when no staff member is matched.
+const mentorOf = (dissertation: DoctoralDissertation): string =>
+  (dissertation.mentor?.name ?? dissertation.mentor_name ?? '').trim();
+
 // The data API writes dates as YYYY-MM-DD; the app reads DD.MM.YYYY.
 const toCatalogDate = (date: string): string => {
   const groups = ISO_DATE_REGEX.exec(date.trim())?.groups;
@@ -97,7 +103,7 @@ export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
 
   return {
     items: data
-      .filter((dissertation) => (dissertation.mentor_name?.trim() ?? '') !== '')
+      .filter((dissertation) => mentorOf(dissertation) !== '')
       .map((dissertation) => {
         const title = dissertation.title ?? dissertation.title_en ?? '';
         const englishTitle = dissertation.title_en ?? '';
@@ -108,7 +114,7 @@ export const fetchDoctoralDissertations = async (): Promise<CatalogResult> => {
           fileId: null,
           member1: '',
           member2: '',
-          mentor: dissertation.mentor_name?.trim() ?? '',
+          mentor: mentorOf(dissertation),
           status: DOCTORAL_STATUS,
           student: dissertation.student_name,
           title,
