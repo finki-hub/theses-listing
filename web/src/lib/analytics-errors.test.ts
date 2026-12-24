@@ -192,7 +192,9 @@ it('reads each engine stack line and nothing inside another URL', () => {
     [`f@${ORIGIN}/assets/page:1:2`, undefined],
   ] as const) {
     const { reject, sent } = startObserver();
-    reject(makeError('', line));
+    // V8 always writes a header.
+    const header = line.startsWith(' ') ? 'TypeError\n' : '';
+    reject(makeError('', header + line));
     const fingerprint = sent[0]?.[1]['$exception_fingerprint'];
     expect(fingerprint, line).toEqual(
       name === undefined ? undefined : `test-service:TypeError:app.js:${name}`,
@@ -313,4 +315,37 @@ it('reduces a referrer to a fixed category', () => {
     expect(referrerKind(referrer)).toEqual(kind);
   expect(pageviewReferrerKind('pushState')).toEqual('internal');
   expect(pageviewReferrerKind(PRIVATE)).toEqual('direct');
+});
+
+it('never reads a native V8 message as a frame', () => {
+  const { sent, throwError } = startObserver();
+  const frame = `at ${PRIVATE} (${ORIGIN}/assets/app.js:1:1)`;
+  const CustomError = class extends Error {};
+  Object.defineProperty(CustomError.prototype, 'name', {
+    value: 'Custom Error',
+  });
+  const named = new CustomError(`x\n    ${frame}`);
+  const changed = new Error(`x\n    ${frame}`);
+  // V8 writes the header when the error is made.
+  expect(changed.stack).toContain(PRIVATE);
+  changed.message = 'changed';
+  for (const error of [named, changed])
+    throwError({ error, filename: '', message: '' });
+  expect(sent).toEqual([]);
+});
+
+it('uses the event location for an error without a usable stack', () => {
+  const { sent, throwError } = startObserver();
+  const error = makeError('x', '');
+  const filename = `${ORIGIN}/assets/app.js`;
+  for (const lineno of [1, 2])
+    throwError({ colno: 3, error, filename, lineno, message: '' });
+  throwError({
+    colno: 3,
+    error,
+    filename: 'https://cdn.example/assets/app.js',
+    lineno: 9,
+    message: '',
+  });
+  expect(sent).toHaveLength(2);
 });

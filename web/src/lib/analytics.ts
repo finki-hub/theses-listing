@@ -149,7 +149,8 @@ const searchDimensions = (
 const PAGE_PATHS = new Set(['/', '/doctoral', '/masters', '/mentors']);
 const TRAILING_SLASH = /\/$/u;
 const knownPath = (pathname: string): string => {
-  const route = pathname.replace(TRAILING_SLASH, '') || '/';
+  // The router ignores case too.
+  const route = pathname.toLowerCase().replace(TRAILING_SLASH, '') || '/';
   return PAGE_PATHS.has(route) ? route : '/:other';
 };
 

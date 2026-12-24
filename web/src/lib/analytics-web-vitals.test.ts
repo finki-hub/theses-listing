@@ -130,6 +130,7 @@ it('counts a trailing slash as the same route', () => {
   for (const [path, route] of [
     ['/', '/'],
     ['/mentors/', '/mentors'],
+    ['/Masters', '/masters'],
     ['/mentors//', '/:other'],
   ] as const)
     expect(
