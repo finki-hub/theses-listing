@@ -62,6 +62,17 @@ it('keeps only vitals values and a reduced URL on $web_vitals', () => {
   expect(serialized).not.toContain('#');
 });
 
+it('masks an unknown path on $web_vitals', () => {
+  const result = sanitizeAnalytics(
+    webVitals({ $current_url: `https://example.test/${SENTINEL}` }),
+  );
+  expect(result?.properties).toMatchObject({
+    $current_url: 'https://example.test/:other',
+    $pathname: '/:other',
+  });
+  expect(JSON.stringify(result)).not.toContain(SENTINEL);
+});
+
 it('drops vitals without a valid metric value and bad URLs or hosts', () => {
   expect(
     sanitizeAnalytics(
@@ -113,6 +124,22 @@ it('reduces a pageview to a known route and a referrer category', () => {
     $pathname: '/:other',
     referrer_kind: 'internal',
   });
+});
+
+it('counts a trailing slash as the same route', () => {
+  for (const [path, route] of [
+    ['/', '/'],
+    ['/mentors/', '/mentors'],
+    ['/mentors//', '/:other'],
+  ] as const)
+    expect(
+      sanitizeAnalytics(
+        webVitals({ $current_url: `https://example.test${path}` }, '$pageview'),
+      )?.properties,
+    ).toMatchObject({
+      $current_url: `https://example.test${route}`,
+      $pathname: route,
+    });
 });
 
 it('does not let other SDK events through', () => {

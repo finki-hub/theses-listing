@@ -145,12 +145,20 @@ const searchDimensions = (
     : searchResultDimensions(event, input, properties);
 };
 
+// The routes of App.tsx; any other path is a mistyped or foreign one.
+const PAGE_PATHS = new Set(['/', '/doctoral', '/masters', '/mentors']);
+const TRAILING_SLASH = /\/$/u;
+const knownPath = (pathname: string): string => {
+  const route = pathname.replace(TRAILING_SLASH, '') || '/';
+  return PAGE_PATHS.has(route) ? route : '/:other';
+};
+
 const originAndPath = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined;
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:'
-      ? `${url.origin}${url.pathname}`
+      ? `${url.origin}${knownPath(url.pathname)}`
       : undefined;
   } catch {
     return undefined;
@@ -179,19 +187,16 @@ const webVitalsDimensions = (
   return dimensions;
 };
 
-// The routes of App.tsx; any other path is a mistyped or foreign one.
-const PAGE_PATHS = new Set(['/', '/doctoral', '/masters', '/mentors']);
 const pageviewDimensions = (
   input: Record<string, unknown>,
 ): null | Record<string, unknown> => {
   const page = originAndPath(input['$current_url']);
   if (page === undefined) return null;
-  const { host, origin, pathname } = new URL(page);
-  const path = PAGE_PATHS.has(pathname) ? pathname : '/:other';
+  const { host, pathname } = new URL(page);
   return {
-    $current_url: origin + path,
+    $current_url: page,
     $host: host,
-    $pathname: path,
+    $pathname: pathname,
     referrer_kind: pageviewReferrerKind(input['navigation_type']),
   };
 };
