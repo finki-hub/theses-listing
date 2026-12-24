@@ -82,7 +82,40 @@ it('drops vitals without a valid metric value and bad URLs or hosts', () => {
   expect(result?.properties).not.toHaveProperty('$host');
 });
 
+it('reduces a pageview to a known route and a referrer category', () => {
+  const result = sanitizeAnalytics(
+    webVitals(
+      { $browser: 'Firefox', $device_type: 'Mobile', $os: 'x'.repeat(65) },
+      '$pageview',
+    ),
+  );
+  expect(result?.properties).toMatchObject({
+    $browser: 'Firefox',
+    $current_url: 'https://example.test/masters',
+    $device_type: 'Mobile',
+    $host: 'example.test',
+    $pathname: '/masters',
+    referrer_kind: 'direct',
+  });
+  expect(result?.properties).not.toHaveProperty('$os');
+  expect(JSON.stringify(result)).not.toContain(SENTINEL);
+
+  const other = sanitizeAnalytics(
+    webVitals(
+      {
+        $current_url: `https://example.test/${SENTINEL}`,
+        navigation_type: 'pushState',
+      },
+      '$pageview',
+    ),
+  );
+  expect(other?.properties).toMatchObject({
+    $pathname: '/:other',
+    referrer_kind: 'internal',
+  });
+});
+
 it('does not let other SDK events through', () => {
-  expect(sanitizeAnalytics(webVitals({}, '$pageview'))).toBeNull();
+  expect(sanitizeAnalytics(webVitals({}, '$pageleave'))).toBeNull();
   expect(sanitizeAnalytics(webVitals({}, '$web_vitals_other'))).toBeNull();
 });
