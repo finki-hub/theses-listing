@@ -23,6 +23,26 @@ type SearchAnalyticsOptions = {
 type Trigger =
   'data_refresh' | 'filter_change' | 'initial' | 'query_edit' | 'sort_change';
 
+const NO_FILTERS = JSON.stringify(['', '']);
+const WORD = /[\p{Letter}\p{Number}]+/gu;
+const CYRILLIC = /\p{Script=Cyrillic}/u;
+const LATIN = /\p{Script=Latin}/u;
+
+const getQueryScript = (query: string) => {
+  const cyrillic = CYRILLIC.test(query);
+  const latin = LATIN.test(query);
+  if (cyrillic && latin) return 'mixed';
+  if (cyrillic) return 'cyrillic';
+  return latin ? 'latin' : 'other';
+};
+
+// The shape of a search, never its text: it can be the name of a person.
+const describeIntent = (intent: SearchIntent) => ({
+  has_filter: intent.filters !== NO_FILTERS,
+  query_script: getQueryScript(intent.query),
+  query_word_count: intent.query.match(WORD)?.length ?? 0,
+});
+
 const hasSameIntent = (left: SearchIntent, right: SearchIntent) =>
   left.query === right.query &&
   left.filters === right.filters &&
@@ -96,6 +116,7 @@ export const createSearchAnalytics = (options: SearchAnalyticsOptions) => {
       initialIntent = current;
       refreshPending = false;
       const properties = {
+        ...describeIntent(current),
         auto_expanded_count: options.autoExpandedCount(),
         result_count: count,
         search_attempt_id: id,
