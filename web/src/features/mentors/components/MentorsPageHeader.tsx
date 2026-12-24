@@ -41,7 +41,7 @@ export default function MentorsPageHeader() {
           <a
             aria-label={t().github}
             class={buttonVariants({
-              class: 'max-[359px]:hidden',
+              class: 'max-[360px]:hidden',
               size: 'icon',
               variant: 'outline',
             })}
