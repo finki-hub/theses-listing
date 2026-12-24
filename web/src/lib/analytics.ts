@@ -1,13 +1,20 @@
 /* eslint-disable camelcase -- PostHog wire contract. */
 import type { CaptureResult, PostHog } from 'posthog-js';
 
+import { observeErrors, sanitizeException } from './analytics-errors';
+import { pageviewReferrerKind } from './analytics-referrer';
 import { BUILD_REVISION } from './build-revision.generated';
 
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u;
 const REVISION = /^[a-f0-9]{40}$/u;
 const LIB = /^[a-z][a-z-]{0,31}$/u;
 const LIB_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[\w.]{1,32})?$/u;
+const SERVICE = 'theses-listing';
+const DEVICE_FIELDS = ['$browser', '$device_type', '$os'];
+const MAX_DEVICE_LENGTH = 64;
 const EVENTS = new Set([
+  '$exception',
+  '$pageview',
   '$web_vitals',
   'catalog_load_result',
   'catalog_search',
@@ -138,12 +145,21 @@ const searchDimensions = (
     : searchResultDimensions(event, input, properties);
 };
 
+// The routes of App.tsx; any other path is a mistyped or foreign one.
+const PAGE_PATHS = new Set(['/', '/doctoral', '/masters', '/mentors']);
+const TRAILING_SLASH = /\/$/u;
+const knownPath = (pathname: string): string => {
+  // The router ignores case too.
+  const route = pathname.toLowerCase().replace(TRAILING_SLASH, '') || '/';
+  return PAGE_PATHS.has(route) ? route : '/:other';
+};
+
 const originAndPath = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined;
   try {
     const url = new URL(value);
     return url.protocol === 'http:' || url.protocol === 'https:'
-      ? `${url.origin}${url.pathname}`
+      ? `${url.origin}${knownPath(url.pathname)}`
       : undefined;
   } catch {
     return undefined;
@@ -172,18 +188,44 @@ const webVitalsDimensions = (
   return dimensions;
 };
 
+const pageviewDimensions = (
+  input: Record<string, unknown>,
+): null | Record<string, unknown> => {
+  const page = originAndPath(input['$current_url']);
+  if (page === undefined) return null;
+  const { host, pathname } = new URL(page);
+  return {
+    $current_url: page,
+    $host: host,
+    $pathname: pathname,
+    referrer_kind: pageviewReferrerKind(input['navigation_type']),
+  };
+};
+
 const eventDimensions = (
   event: string,
   input: Record<string, unknown>,
 ): null | Record<string, unknown> => {
   if (event === 'service_visit') return {};
   if (event === '$web_vitals') return webVitalsDimensions(input);
+  if (event === '$pageview') return pageviewDimensions(input);
+  if (event === '$exception') return sanitizeException(input, SERVICE);
   if (event === 'document_download_result')
     return documentDownloadDimensions(input);
   return event === 'catalog_load_result'
     ? catalogLoadDimensions(input)
     : searchDimensions(event, input);
 };
+
+const deviceProperties = (input: Record<string, unknown>) =>
+  Object.fromEntries(
+    DEVICE_FIELDS.map((key) => [key, input[key]] as const).filter(
+      ([, value]) =>
+        typeof value === 'string' &&
+        value.length > 0 &&
+        value.length <= MAX_DEVICE_LENGTH,
+    ),
+  );
 
 // Reconstruct both envelope and properties: SDK defaults include URLs and referrers.
 export const sanitizeAnalytics = (
@@ -194,12 +236,13 @@ export const sanitizeAnalytics = (
   const dimensions = eventDimensions(event.event, input);
   if (!dimensions) return null;
   const properties: Record<string, unknown> = {
+    ...deviceProperties(input),
     ...dimensions,
     // Keep PostHog from resolving the sender IP to city, postcode or coordinates.
     $geoip_disable: true,
     $process_person_profile: false,
     analytics_schema_version: 2,
-    service: 'theses-listing',
+    service: SERVICE,
     token: import.meta.env.VITE_POSTHOG_KEY?.trim(),
   };
   if (BUILD_REVISION?.length === 40 && REVISION.test(BUILD_REVISION))
@@ -284,7 +327,8 @@ const startPostHog = (posthog: PostHog, key: string) => {
     capture_exceptions: false,
     capture_heatmaps: false,
     capture_pageleave: false,
-    capture_pageview: false,
+    // The first view and the switches between the sections, which are routes.
+    capture_pageview: 'history_change',
     capture_performance: {
       network_timing: false,
       web_vitals: true,
@@ -335,18 +379,6 @@ const loadPostHog = async (key: string) => {
   }
 };
 
-export const initAnalytics = (): Promise<void> => {
-  const key = import.meta.env.VITE_POSTHOG_KEY?.trim();
-  if (!key) return Promise.resolve();
-
-  if (!sdk.loading) {
-    // eslint-disable-next-line unicorn/prefer-temporal -- PostHog requires a Date timestamp.
-    sdk.visitedAt = new Date();
-    sdk.loading = loadPostHog(key);
-  }
-  return sdk.loading;
-};
-
 export const captureAnalytics = (
   event: string,
   properties: Record<string, unknown>,
@@ -358,4 +390,17 @@ export const captureAnalytics = (
     // eslint-disable-next-line unicorn/prefer-temporal -- PostHog requires a Date timestamp.
     pendingEvents.push([event, properties, new Date()]);
   }
+};
+
+export const initAnalytics = (): Promise<void> => {
+  const key = import.meta.env.VITE_POSTHOG_KEY?.trim();
+  if (!key) return Promise.resolve();
+
+  if (!sdk.loading) {
+    // eslint-disable-next-line unicorn/prefer-temporal -- PostHog requires a Date timestamp.
+    sdk.visitedAt = new Date();
+    sdk.loading = loadPostHog(key);
+    observeErrors(SERVICE, captureAnalytics);
+  }
+  return sdk.loading;
 };

@@ -267,6 +267,7 @@ export const assertAllowlistedAnalytics = ({
   });
   expect(new Set(receivedEvents.map(({ event }) => event))).toEqual(
     new Set([
+      '$pageview',
       'catalog_load_result',
       'catalog_search',
       'document_download_result',
@@ -327,10 +328,16 @@ export const assertAllowlistedAnalytics = ({
     expect(
       Object.keys(event.properties).every((key) =>
         [
+          '$browser',
+          '$current_url',
           '$device_id',
+          '$device_type',
           '$geoip_disable',
+          '$host',
           '$lib',
           '$lib_version',
+          '$os',
+          '$pathname',
           '$process_person_profile',
           '$session_id',
           '$window_id',
@@ -340,6 +347,7 @@ export const assertAllowlistedAnalytics = ({
           'distinct_id',
           'outcome',
           'position',
+          'referrer_kind',
           'result_count',
           'retained_data',
           'search_attempt_id',
