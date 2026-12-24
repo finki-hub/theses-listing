@@ -329,7 +329,8 @@ it('never reads a native V8 message as a frame', () => {
   // V8 writes the header when the error is made.
   expect(changed.stack).toContain(PRIVATE);
   changed.message = 'changed';
-  for (const error of [named, changed])
+  const misplaced = makeError('x', `yx\n    ${frame}`);
+  for (const error of [named, changed, misplaced])
     throwError({ error, filename: '', message: '' });
   expect(sent).toEqual([]);
 });
