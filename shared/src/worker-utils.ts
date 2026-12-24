@@ -161,8 +161,12 @@ export const createRequestAnalyticsMiddleware =
     }
 
     const status = caughtError === undefined ? c.res.status : 500;
+    const route = matchTelemetryRoute(c.req.path, routes);
+    // An address that is not part of the API is almost always a scanner.
+    const isUnknownRoute = status === 404 && route === 'unmatched';
 
     if (
+      isUnknownRoute ||
       !c.env.POSTHOG_KEY ||
       !c.env.POSTHOG_HOST ||
       !shouldCaptureRequest(
@@ -198,7 +202,7 @@ export const createRequestAnalyticsMiddleware =
         outcome: getOutcome(status),
         // eslint-disable-next-line camelcase -- PostHog property is snake_case.
         result_count: catalog?.resultCount,
-        route: matchTelemetryRoute(c.req.path, routes),
+        route,
         stale: catalog?.stale,
         status,
       },
