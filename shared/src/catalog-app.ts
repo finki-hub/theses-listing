@@ -129,6 +129,14 @@ export const createCatalogApp = <Item>(
           );
         }
 
+        // Without a valid session the upstream redirects to its login page, a
+        // 200 that would otherwise be saved, and cached, as the thesis.
+        if (fileResponse.headers.get('Content-Type')?.startsWith('text/html')) {
+          await fileResponse.body?.cancel();
+
+          throw new Error(casAuthErrorMessage);
+        }
+
         // Both upstreams report a missing file as 200 with an empty body
         // instead of an error status.
         if (fileResponse.headers.get('Content-Length') === '0') {
