@@ -208,6 +208,60 @@ it.each(['diplomas', 'masters'])(
   },
 );
 
+it('reports a login page served as a file instead of passing it on', async () => {
+  const requests: string[] = [];
+  const tasks: Array<Promise<unknown>> = [];
+  vi.stubGlobal('fetch', (_url: unknown, options: { body: string }) => {
+    requests.push(options.body);
+    return Promise.resolve(Response.json({ status: 1 }));
+  });
+  const app = createCatalogApp({
+    analytics: { distinctId: 'diplomas-api-worker', service: 'diplomas-api' },
+    cacheKey: DIPLOMAS_URL,
+    corsExposeHeaders: [],
+    download: {
+      fallbackFilename: () => 'file.pdf',
+      fetchFile: () =>
+        Promise.resolve(
+          new Response('<title>Log in</title>', {
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
+          }),
+        ),
+      path: '/diplomas/download/:id',
+    },
+    emptyError: 'No items',
+    fetchItems: () => Promise.resolve([]),
+    listPath: '/diplomas',
+    staleTtlSeconds: 60,
+    timeoutMs: 50,
+    ttlSeconds: 60,
+  });
+  const response = await app.request(
+    'https://example.test/diplomas/download/123456',
+    undefined,
+    ENV,
+    {
+      passThroughOnException: () => {},
+      props: {},
+      waitUntil: (task: Promise<unknown>) => {
+        tasks.push(task);
+      },
+    },
+  );
+  await Promise.all(tasks);
+
+  expect(response.status).toBe(401);
+  expect(response.headers.get('Cache-Control')).toBeNull();
+  const failures = requests
+    .map(
+      (body) =>
+        JSON.parse(body) as { event: string; properties: { category: string } },
+    )
+    .filter((event) => event.event === EXCEPTION);
+  expect(failures).toHaveLength(1);
+  expect(failures[0]?.properties.category).toBe('upstream_auth');
+});
+
 it('drops arbitrary properties, event names, dynamic routes and revision overrides', () => {
   expect(sanitizeProperties('request_failed', {})).toBeNull();
   expect(
