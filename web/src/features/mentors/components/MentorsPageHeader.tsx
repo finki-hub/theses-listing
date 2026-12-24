@@ -40,7 +40,11 @@ export default function MentorsPageHeader() {
         <div class="ml-auto flex shrink-0 items-center gap-2">
           <a
             aria-label={t().github}
-            class={buttonVariants({ size: 'icon', variant: 'outline' })}
+            class={buttonVariants({
+              class: 'max-[360px]:hidden',
+              size: 'icon',
+              variant: 'outline',
+            })}
             href="https://github.com/finki-hub/theses-listing"
             rel="noopener noreferrer"
             target="_blank"
