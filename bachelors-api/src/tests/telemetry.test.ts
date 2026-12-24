@@ -114,7 +114,7 @@ it.each(['diplomas', 'masters'])(
     expect(events.map((event) => event.properties.route)).toContain(
       `/${service}/download/:id`,
     );
-    expect(events.map((event) => event.properties.route)).toContain(
+    expect(events.map((event) => event.properties.route)).not.toContain(
       'unmatched',
     );
     const failures = events.filter((event) => event.event === EXCEPTION);
