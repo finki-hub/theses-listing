@@ -88,6 +88,27 @@ const catalogLoadDimensions = (
   return dimensions;
 };
 
+// The shape of the search, never its text.
+const queryDimensions = (
+  input: Record<string, unknown>,
+): Record<string, unknown> => {
+  const dimensions: Record<string, unknown> = {};
+  if (typeof input['has_filter'] === 'boolean')
+    dimensions['has_filter'] = input['has_filter'];
+  if (
+    isAllowedString(input['query_script'], [
+      'cyrillic',
+      'latin',
+      'mixed',
+      'other',
+    ])
+  )
+    dimensions['query_script'] = input['query_script'];
+  if (isCount(input['query_word_count']))
+    dimensions['query_word_count'] = input['query_word_count'];
+  return dimensions;
+};
+
 const rankClickDimensions = (
   input: Record<string, unknown>,
   properties: Record<string, unknown>,
@@ -122,6 +143,7 @@ const searchResultDimensions = (
   )
     return null;
   properties['result_count'] = input['result_count'];
+  Object.assign(properties, queryDimensions(input));
   if (event === 'catalog_search') {
     properties['trigger'] = trigger;
     // How many mentors opened on their own, showing matches without a click.

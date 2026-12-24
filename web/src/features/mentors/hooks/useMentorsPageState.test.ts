@@ -69,6 +69,44 @@ const stubBrowserLocation = (search: string): ReturnType<typeof vi.fn> => {
   return replaceState;
 };
 
+const defineSearchShapeTests = () => {
+  it.each([
+    ['Петар  Петровски-Иванов', 'cyrillic', 3],
+    ['Petar', 'latin', 1],
+    ['ФИНКИ web', 'mixed', 2],
+    ['2024', 'other', 1],
+  ])(
+    'describes the search %s without its text',
+    async (query, script, words) => {
+      vi.useFakeTimers();
+      stubBrowserLocation('');
+      const state = createTestState(() =>
+        Promise.resolve(createCatalogResult([DIPLOMA])),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      state.setSearch(query);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(captureAnalytics).toHaveBeenLastCalledWith(
+        'search_zero_results',
+        expect.objectContaining({
+          has_filter: false,
+          query_script: script,
+          query_word_count: words,
+        }),
+      );
+      state.setYearFilter('2026');
+      await vi.advanceTimersByTimeAsync(500);
+      expect(captureAnalytics).toHaveBeenLastCalledWith(
+        'search_zero_results',
+        expect.objectContaining({ has_filter: true }),
+      );
+      expect(
+        JSON.stringify(vi.mocked(captureAnalytics).mock.calls),
+      ).not.toContain(query);
+    },
+  );
+};
+
 const defineSearchAndSelectionTests = () => {
   it('preserves filters, raw mentor identity and loaded data when language changes', async () => {
     vi.useFakeTimers();
@@ -681,6 +719,7 @@ describe('useMentorsPageState', () => {
     vi.unstubAllGlobals();
   });
 
+  defineSearchShapeTests();
   defineSearchAndSelectionTests();
   defineCatalogRetryAndSearchAttemptTests();
   defineRefreshSearchCausalityTests();

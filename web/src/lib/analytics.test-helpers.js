@@ -74,10 +74,13 @@ export const createMaliciousProperties = (location) => ({
   analytics_schema_version: 900,
   app_revision: 'b'.repeat(40),
   auto_expanded_count: 2,
+  has_filter: true,
   nested: { title: SENTINEL },
   outcome: 'fresh',
   position: 0,
   query: SENTINEL,
+  query_script: 'latin',
+  query_word_count: 2,
   result_count: 3,
   result_id: SENTINEL,
   search_attempt_id: ATTEMPT,
@@ -165,6 +168,12 @@ export const captureAnalyticsCases = ({ captureWire, malicious, posthog }) => {
     trigger: coercible('retry'),
   });
   captureWire('catalog_search', { ...malicious, trigger: ['query_edit'] });
+  captureWire('catalog_search', {
+    ...malicious,
+    has_filter: SENTINEL,
+    query_script: SENTINEL,
+    query_word_count: SENTINEL,
+  });
   captureWire('catalog_search', {
     ...malicious,
     trigger: coercible('query_edit'),
@@ -345,8 +354,11 @@ export const assertAllowlistedAnalytics = ({
           'app_revision',
           'auto_expanded_count',
           'distinct_id',
+          'has_filter',
           'outcome',
           'position',
+          'query_script',
+          'query_word_count',
           'referrer_kind',
           'result_count',
           'retained_data',
