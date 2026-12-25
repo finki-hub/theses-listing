@@ -218,10 +218,10 @@ export const buildStatusOptions = (
     },
   );
 
-export const buildYearOptions = (diplomaData: Diploma[] | undefined) =>
+export const buildYearOptions = (diplomaData: Diploma[] = []) =>
   [
     ...new Set(
-      (diplomaData ?? [])
+      diplomaData
         .map((diploma) => getSubmissionYear(diploma.dateOfSubmission))
         .filter((year): year is string => year !== null),
     ),
