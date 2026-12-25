@@ -12,8 +12,8 @@ const THESIS_DATE = '03.07.2026';
 const UNSUPPORTED = new Set(['mk-MK', 'sq-AL']);
 
 // Simulates browsers (e.g. Chrome) that ship no ICU data for mk and sq.
-const withoutMacedonianAndAlbanian = (locales: Intl.LocalesArgument) =>
-  [locales ?? []]
+const withoutMacedonianAndAlbanian = (locales: Intl.LocalesArgument = []) =>
+  [locales]
     .flat()
     .map(String)
     .filter((locale) => !UNSUPPORTED.has(locale));
