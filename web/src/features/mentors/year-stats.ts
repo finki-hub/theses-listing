@@ -43,11 +43,12 @@ export const countByYear = (
     }
 
     const key = Number(year);
-    const counts = byYear.getOrInsertComputed(key, () => emptyToneCounts());
+    const counts = byYear.get(key) ?? emptyToneCounts();
     counts[getStatusTone(diploma.status)] += 1;
+    byYear.set(key, counts);
   }
 
-  const keys = range?.map(Number) ?? byYear.keys().toArray();
+  const keys = range?.map(Number) ?? [...byYear.keys()];
   if (keys.length === 0) return { undated, years: [] };
 
   const first = Math.min(...keys);
