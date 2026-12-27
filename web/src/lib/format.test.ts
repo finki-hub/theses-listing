@@ -36,7 +36,8 @@ describe('locale formatting fallback', () => {
 
   it('uses Macedonian and Albanian separators instead of en-US', () => {
     expect(formatNumber(4_263.5, 'mk')).toBe('4.263,5');
-    expect(formatNumber(4_263.5, 'sq')).toBe('4\u{A0}263,5');
+    expect(formatNumber(4_263.5, 'sq')).toBe('4263,5');
+    expect(formatNumber(14_263.5, 'sq')).toBe('14\u{A0}263,5');
     expect(formatPercentage(54.6, 'mk')).toBe('54,6%');
   });
 
