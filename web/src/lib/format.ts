@@ -8,11 +8,13 @@ type Separators = {
   date: string;
   decimal: string;
   group: string;
+  useGrouping: 'auto' | 'min2';
 };
 
 const FALLBACK_SEPARATORS: Partial<Record<Language, Separators>> = {
-  mk: { date: '.', decimal: ',', group: '.' },
-  sq: { date: '.', decimal: ',', group: '\u{A0}' },
+  mk: { date: '.', decimal: ',', group: '.', useGrouping: 'auto' },
+  // Albanian groups only from five digits.
+  sq: { date: '.', decimal: ',', group: '\u{A0}', useGrouping: 'min2' },
 };
 
 const supportCache = new Map<string, boolean>();
@@ -41,7 +43,10 @@ const formatWithFallback = (
   options: Intl.NumberFormatOptions | undefined,
   separators: Separators,
 ): string =>
-  new Intl.NumberFormat('en-US', options)
+  new Intl.NumberFormat('en-US', {
+    ...options,
+    useGrouping: separators.useGrouping,
+  })
     .formatToParts(value)
     .map((part) => {
       if (part.type === 'group') return separators.group;
