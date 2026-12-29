@@ -12,7 +12,7 @@ export const tr = {
   clearSearch: 'Aramayı temizle',
   close: 'Kapat',
   closeNotification: 'Bildirimi kapat',
-  committee: 'Jüri',
+  committee: 'Komisyon',
   committeeChair: 'başkan',
   copyMentorLink: 'Bağlantıyı kopyala',
   date: 'Tarih',
@@ -32,7 +32,7 @@ export const tr = {
   loading: 'Veriler yükleniyor…',
   median: 'Danışman başına medyan',
   mentor: 'Danışman',
-  mentorCommittee: 'Jüri üyeliği: {count}',
+  mentorCommittee: 'Komisyon üyeliği: {count}',
   mentorPeakYear: 'En yoğun yıl: {year} ({count})',
   mentorsResults: 'Danışmanlar: {total} kişiden {shown} kişi',
   mentorThesesTotal: 'Toplam tez: {count}',
@@ -47,7 +47,8 @@ export const tr = {
   retry: 'Tekrar dene',
   search: 'Ara',
   searchPerson: '“{name}” için ara',
-  searchPlaceholder: 'Danışman, başlık, öğrenci, jüri veya duruma göre ara…',
+  searchPlaceholder:
+    'Danışman, başlık, öğrenci, komisyon veya duruma göre ara…',
   searchPlaceholderShort: 'Danışman, başlık, öğrenci…',
   sectionNavigation: 'Tez türü',
   sections: {
