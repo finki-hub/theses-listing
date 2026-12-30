@@ -13,6 +13,8 @@ import { findHighlightRanges } from '../highlight';
 
 const SearchQueryContext = createContext<Accessor<string>>(() => '');
 
+export const useSearchQuery = () => useContext(SearchQueryContext);
+
 export const SearchQueryProvider = (props: {
   children: JSX.Element;
   query: string;

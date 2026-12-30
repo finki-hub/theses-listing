@@ -65,6 +65,7 @@ export default function MentorsPage(props: MentorsPageProps) {
           <SectionSwitch
             active={props.config.id}
             search={state.search()}
+            searchAbstracts={state.searchAbstracts()}
           />
         </div>
 
@@ -106,8 +107,10 @@ export default function MentorsPage(props: MentorsPageProps) {
               lastUpdatedAt={state.lastUpdatedAt()}
               onClearFilters={state.clearFilters}
               search={state.search()}
+              searchAbstracts={state.searchAbstracts()}
               section={props.config.id}
               setSearch={state.setSearch}
+              setSearchAbstracts={state.setSearchAbstracts}
               setStatusFilter={state.setStatusFilter}
               setYearFilter={state.setYearFilter}
               statusFilter={state.statusFilter()}

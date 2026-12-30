@@ -15,6 +15,7 @@ type SectionSwitchProps = {
   // The free-text search carries over between sections; status and year
   // filters do not, because their options differ per section.
   search: string;
+  searchAbstracts: boolean;
 };
 
 type SectionTab = {
@@ -37,10 +38,14 @@ const sectionTabs: SectionTab[] = [
   },
 ];
 
-const buildHref = (basePath: string, search: string) => {
+const buildHref = (
+  basePath: string,
+  search: string,
+  searchAbstracts: boolean,
+) => {
   const query = search.trim();
   return query.length > 0
-    ? `${basePath}?${new URLSearchParams({ q: query }).toString()}`
+    ? `${basePath}?${new URLSearchParams({ q: query, ...(searchAbstracts && { abstracts: '1' }) }).toString()}`
     : basePath;
 };
 
@@ -64,7 +69,11 @@ const SectionSwitch = (props: SectionSwitchProps) => {
                   ? 'bg-card text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground',
               )}
-              href={buildHref(tab.basePath, props.search)}
+              href={buildHref(
+                tab.basePath,
+                props.search,
+                props.searchAbstracts,
+              )}
             >
               {t().sections[tab.value].tab}
               <Show when={isActive()}>

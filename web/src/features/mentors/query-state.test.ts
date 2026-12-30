@@ -17,6 +17,15 @@ describe('sort from the URL', () => {
   });
 });
 
+describe('abstract search from the URL', () => {
+  it.each([
+    ['?q=react', false],
+    ['?q=react&abstracts=1', true],
+  ])('%s searches abstracts: %s', (search, expected) => {
+    expect(getInitialMentorsPageState(search).searchAbstracts).toBe(expected);
+  });
+});
+
 describe('status from the URL', () => {
   it.each([
     ['?status=tone%3Acomplete', 'tone:complete'],

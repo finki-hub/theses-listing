@@ -39,10 +39,15 @@ import {
 import { findThesisByKey, getThesisKey } from '../thesis-key';
 import {
   type FilteredMentorSummary,
+  type InitialMentorsPageState,
   isCountSort,
   type SortField,
 } from '../types';
-import { aggregateByMentor, countCommitteeSeats } from '../utils';
+import {
+  aggregateByMentor,
+  countCommitteeSeats,
+  warmSearchCache,
+} from '../utils';
 import { countByYear } from '../year-stats';
 import {
   countAutoExpandable,
@@ -221,6 +226,38 @@ const createThesisSelection = (options: {
   };
 };
 
+// Once someone searches, get the abstracts ready in case they include them.
+const prepareAbstractSearch = (
+  diplomas: Accessor<Diploma[] | undefined>,
+  search: Accessor<string>,
+) => {
+  const isSearching = createMemo(() => search().trim().length > 0);
+  createEffect(
+    () => (isSearching() ? diplomas() : undefined),
+    (items) =>
+      items && warmSearchCache(items.map((diploma) => diploma.description)),
+  );
+};
+
+const createSort = (
+  initial: Pick<InitialMentorsPageState, 'sortDirection' | 'sortField'>,
+) => {
+  const [sortField, setSortField] = createSignal(initial.sortField);
+  const [sortDirection, setSortDirection] = createSignal(initial.sortDirection);
+
+  const handleSort = (field: SortField) => {
+    if (sortField() === field) {
+      setSortDirection((previous) => (previous === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+
+    setSortField(field);
+    setSortDirection(isCountSort(field) ? 'desc' : 'asc');
+  };
+
+  return { handleSort, sortDirection, sortField };
+};
+
 export const useMentorsPageState = (
   config: SectionConfig,
   language: Accessor<Language> = () => 'mk',
@@ -238,24 +275,26 @@ export const useMentorsPageState = (
       setLoadError,
     });
   const [search, setSearch] = createSignal(initialState.search);
+  const [searchAbstracts, setSearchAbstracts] = createSignal(
+    initialState.searchAbstracts,
+  );
   const [statusFilter, setStatusFilter] = createSignal(
     initialState.statusFilter,
   );
   const [yearFilter, setYearFilter] = createSignal(initialState.yearFilter);
-  const [sortField, setSortField] = createSignal(initialState.sortField);
-  const [sortDirection, setSortDirection] = createSignal(
-    initialState.sortDirection,
-  );
+  const { handleSort, sortDirection, sortField } = createSort(initialState);
   const mentorSummaries = createMemo(() => {
     const data = diplomas();
     return data ? aggregateByMentor(data) : [];
   });
   const getStatusTone = createStatusToneResolver(config);
+  prepareAbstractSearch(diplomas, search);
   const filteredSummaries = createMemo(() =>
     buildFilteredSummaries({
       getStatusTone,
       language: sortField() === 'mentor' ? language() : 'mk',
       query: search(),
+      searchAbstracts: searchAbstracts(),
       section: config.id,
       selectedStatus: statusFilter(),
       selectedYear: yearFilter(),
@@ -279,6 +318,7 @@ export const useMentorsPageState = (
       buildFilteredSummaries({
         getStatusTone,
         query: search(),
+        searchAbstracts: searchAbstracts(),
         section: config.id,
         selectedStatus: '',
         selectedYear: yearFilter(),
@@ -321,7 +361,11 @@ export const useMentorsPageState = (
 
   // This local-only key invalidates linkage synchronously, even before effects run.
   const searchIntent = () => ({
-    filters: JSON.stringify([statusFilter(), yearFilter()]),
+    filters: JSON.stringify([
+      statusFilter(),
+      yearFilter(),
+      ...(searchAbstracts() ? ['abstracts'] : []),
+    ]),
     query: search(),
     sort: JSON.stringify([sortField(), sortDirection()]),
   });
@@ -352,6 +396,7 @@ export const useMentorsPageState = (
     () => ({
       expandedMentors: manualExpanded(),
       search: search(),
+      searchAbstracts: searchAbstracts(),
       sortDirection: sortDirection(),
       sortField: sortField(),
       statusFilter: statusFilter(),
@@ -365,16 +410,6 @@ export const useMentorsPageState = (
 
   const getStatusInfo = (status: string) =>
     getSectionStatusInfo(config, status);
-
-  const handleSort = (field: SortField) => {
-    if (sortField() === field) {
-      setSortDirection((previous) => (previous === 'asc' ? 'desc' : 'asc'));
-      return;
-    }
-
-    setSortField(field);
-    setSortDirection(isCountSort(field) ? 'desc' : 'asc');
-  };
 
   const clearFilters = () => {
     setSearch('');
@@ -403,7 +438,9 @@ export const useMentorsPageState = (
     medianDiplomas,
     refetchDiplomas,
     search,
+    searchAbstracts,
     setSearch,
+    setSearchAbstracts,
     setStatusFilter,
     setYearFilter,
     sortDirection,
