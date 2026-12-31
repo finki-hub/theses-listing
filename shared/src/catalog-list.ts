@@ -2,6 +2,12 @@ import type { KVNamespace } from '@cloudflare/workers-types';
 import type { Context } from 'hono';
 
 import { type AuthManager, casAuthErrorMessage } from './auth.js';
+import {
+  assertComplete,
+  assertNotShrunken,
+  CatalogRejectedError,
+  type SavedCatalog,
+} from './catalog-check.js';
 import { telemetryMetadata } from './telemetry.js';
 import {
   type AnalyticsConfig,
@@ -20,6 +26,8 @@ export type CatalogListOptions<Item> = {
     signal: AbortSignal,
   ) => Promise<readonly Item[]>;
   readonly listPath: string;
+  // Fields every item has; many items without them mean the page changed.
+  readonly requiredFields: ReadonlyArray<keyof Item>;
   readonly staleTtlSeconds: number;
   readonly timeoutMs: number;
   readonly ttlSeconds: number;
@@ -59,12 +67,14 @@ const KV_REFRESH_MS = 6 * 60 * 60 * 1_000;
 
 const kvKeys = (cacheKey: string) => ({
   body: `catalog:${cacheKey}`,
+  count: `catalog:${cacheKey}:count`,
   updatedAt: `catalog:${cacheKey}:updated-at`,
 });
 
 type KvCopy = {
   readonly body: string;
   readonly cacheKey: string;
+  readonly count: number;
   readonly kv: KVNamespace;
   readonly updatedAt: string;
 };
@@ -72,6 +82,7 @@ type KvCopy = {
 const saveToKv = async ({
   body,
   cacheKey,
+  count,
   kv,
   updatedAt,
 }: KvCopy): Promise<void> => {
@@ -87,6 +98,7 @@ const saveToKv = async ({
   }
 
   await kv.put(keys.body, body);
+  await kv.put(keys.count, String(count));
   await kv.put(keys.updatedAt, updatedAt);
 };
 
@@ -103,6 +115,31 @@ const saveCopy = async (copy: KvCopy, service: string): Promise<void> => {
         service,
       }),
     );
+  }
+};
+
+// The size and age of the copy in KV. Without them, or when KV fails, a new
+// list is accepted at any size.
+const readSavedCatalog = async (
+  kv: KVNamespace | undefined,
+  cacheKey: string,
+): Promise<SavedCatalog | undefined> => {
+  if (kv === undefined) return undefined;
+
+  const keys = kvKeys(cacheKey);
+
+  try {
+    const [count, updatedAt] = await Promise.all([
+      kv.get(keys.count),
+      kv.get(keys.updatedAt),
+    ]);
+
+    return count === null || updatedAt === null
+      ? undefined
+      : // eslint-disable-next-line unicorn/prefer-temporal -- Temporal is not available in the target Workers runtime.
+        { ageMs: Date.now() - Date.parse(updatedAt), count: Number(count) };
+  } catch {
+    return undefined;
   }
 };
 
@@ -200,12 +237,97 @@ const createStaleResponse = (options: StaleResponseOptions): Response => {
 };
 
 const getErrorReason = (error: unknown): string => {
+  if (error instanceof CatalogRejectedError) return error.reason;
   if (error instanceof CatalogUpstreamTimeoutError) return 'upstream_timeout';
   if (error instanceof Error && error.message === casAuthErrorMessage)
     return 'upstream_auth';
   return error instanceof CatalogUpstreamResponseError
     ? 'upstream_response'
     : 'upstream_failure';
+};
+
+const logRejection = (
+  error: CatalogRejectedError,
+  route: string,
+  service: string,
+): void => {
+  console.error(
+    JSON.stringify({
+      ...telemetryMetadata(),
+      affected: error.affected,
+      event: 'catalog_result_rejected',
+      reason: error.reason,
+      route,
+      service,
+      total: error.total,
+    }),
+  );
+};
+
+// The answer when there is no good copy to serve instead.
+const createErrorResponse = <Item>(
+  c: Context<CatalogWorkerEnv>,
+  options: CatalogListOptions<Item>,
+  error: unknown,
+): Response => {
+  if (error instanceof CatalogUpstreamTimeoutError) {
+    captureFailure({
+      c,
+      category: 'upstream_timeout',
+      config: options.analytics,
+      route: options.listPath,
+    });
+    console.error(
+      JSON.stringify({
+        ...telemetryMetadata(),
+        event: 'catalog_upstream_timeout',
+        route: options.listPath,
+        service: options.analytics.service,
+        timeoutMs: error.timeoutMs,
+      }),
+    );
+
+    return c.json({ error: 'Upstream service timed out' }, 504, {
+      'Cache-Control': 'no-store',
+    });
+  }
+
+  if (error instanceof CatalogRejectedError) {
+    captureFailure({
+      c,
+      category: 'upstream_response',
+      config: options.analytics,
+      route: options.listPath,
+    });
+
+    return c.json({ error: error.message }, 502, {
+      'Cache-Control': 'no-store',
+    });
+  }
+
+  if (error instanceof CatalogUpstreamResponseError) {
+    captureFailure({
+      c,
+      category: 'upstream_response',
+      config: options.analytics,
+      route: options.listPath,
+    });
+    console.error(
+      JSON.stringify({
+        ...telemetryMetadata(),
+        event: 'catalog_upstream_response_error',
+        route: options.listPath,
+        service: options.analytics.service,
+        status: error.status,
+      }),
+    );
+
+    return c.json({ error: error.message }, 502, {
+      'Cache-Control': 'no-store',
+    });
+  }
+
+  throw error;
 };
 
 export const handleCatalogList = async <Item>(
@@ -264,11 +386,18 @@ export const handleCatalogList = async <Item>(
       return c.json({ error: options.emptyError }, 502);
     }
 
+    const kv = c.env.CATALOG_KV;
+
+    assertComplete(items, options.requiredFields);
+    assertNotShrunken(
+      items.length,
+      await readSavedCatalog(kv, options.cacheKey),
+    );
+
     c.set('catalog', { cacheHit: false, resultCount: items.length });
 
     // eslint-disable-next-line unicorn/prefer-temporal -- Temporal is not available in the target Workers runtime.
     const updatedAt = new Date().toISOString();
-    const kv = c.env.CATALOG_KV;
 
     if (kv !== undefined) {
       c.executionCtx.waitUntil(
@@ -276,6 +405,7 @@ export const handleCatalogList = async <Item>(
           {
             body: JSON.stringify(items),
             cacheKey: options.cacheKey,
+            count: items.length,
             kv,
             updatedAt,
           },
@@ -295,6 +425,10 @@ export const handleCatalogList = async <Item>(
       value: items,
     });
   } catch (error) {
+    if (error instanceof CatalogRejectedError) {
+      logRejection(error, options.listPath, options.analytics.service);
+    }
+
     const staleResponse = await lastGoodResponse(
       c,
       options.cacheKey,
@@ -315,50 +449,6 @@ export const handleCatalogList = async <Item>(
       });
     }
 
-    if (error instanceof CatalogUpstreamTimeoutError) {
-      captureFailure({
-        c,
-        category: 'upstream_timeout',
-        config: options.analytics,
-        route: options.listPath,
-      });
-      console.error(
-        JSON.stringify({
-          ...telemetryMetadata(),
-          event: 'catalog_upstream_timeout',
-          route: options.listPath,
-          service: options.analytics.service,
-          timeoutMs: error.timeoutMs,
-        }),
-      );
-
-      return c.json({ error: 'Upstream service timed out' }, 504, {
-        'Cache-Control': 'no-store',
-      });
-    }
-
-    if (error instanceof CatalogUpstreamResponseError) {
-      captureFailure({
-        c,
-        category: 'upstream_response',
-        config: options.analytics,
-        route: options.listPath,
-      });
-      console.error(
-        JSON.stringify({
-          ...telemetryMetadata(),
-          event: 'catalog_upstream_response_error',
-          route: options.listPath,
-          service: options.analytics.service,
-          status: error.status,
-        }),
-      );
-
-      return c.json({ error: error.message }, 502, {
-        'Cache-Control': 'no-store',
-      });
-    }
-
-    throw error;
+    return createErrorResponse(c, options, error);
   }
 };

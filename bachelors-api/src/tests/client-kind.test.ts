@@ -145,6 +145,7 @@ const createRecordingApp = (fetchItems: () => Promise<readonly unknown[]>) => {
     emptyError: 'No items',
     fetchItems,
     listPath: '/diplomas',
+    requiredFields: [],
     staleTtlSeconds: 60,
     timeoutMs: 50,
     ttlSeconds: 60,

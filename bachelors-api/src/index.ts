@@ -43,6 +43,7 @@ const app = createCatalogApp({
     return parseDiplomas(diplomasHtml);
   },
   listPath: '/diplomas',
+  requiredFields: ['mentor', 'status', 'student', 'title'],
   staleTtlSeconds: DIPLOMA_LIST_STALE_TTL,
   timeoutMs: UPSTREAM_TIMEOUT_MS,
   ttlSeconds: DIPLOMA_LIST_CACHE_TTL,

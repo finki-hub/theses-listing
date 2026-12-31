@@ -36,6 +36,8 @@ const FAILURE_CATEGORIES = new Set<string>(FAILURE_CATEGORY_VALUES);
 const CLIENT_KIND_VALUES = new Set<string>(CLIENT_KINDS);
 const FALLBACK_REASONS = new Set([
   'empty_result',
+  'incomplete_result',
+  'shrunken_result',
   'upstream_auth',
   'upstream_failure',
   'upstream_response',
