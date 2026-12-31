@@ -116,6 +116,8 @@ export const mk = {
   themeSystem: 'Системска',
   themeToggle: 'Тема: {mode}',
   thesisDetails: 'Детали',
+  thesisNotFound:
+    'Трудот не е пронајден. Можеби му е променет насловот или менторот.',
   thesisPosition: '{index} од {total}',
   title: 'Наслов',
   topTenShare: 'Удел на топ 10 ментори',

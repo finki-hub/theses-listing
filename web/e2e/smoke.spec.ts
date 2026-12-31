@@ -598,6 +598,23 @@ test('opens the full details of a thesis', async ({ page }) => {
   await expect(title).toBeFocused();
 });
 
+test('says when a linked thesis is not found', async ({ page }) => {
+  await mockCatalogs(page, { failDiplomasOnce: true });
+  await page.goto('/?thesis=missing');
+
+  // A failed load says nothing about the thesis.
+  const notice = page.getByText('This thesis was not found.');
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Could not load the data');
+  await expect(notice).toHaveCount(0);
+
+  await alert.getByRole('button', { name: 'Try again' }).click();
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveCount(1);
+  await expect(mentorButton(page, ANA)).toBeVisible();
+  await expect(page).toHaveURL(ROOT_PATH);
+});
+
 test('steps through theses and links to one', async ({ context, page }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await mockCatalogs(page);

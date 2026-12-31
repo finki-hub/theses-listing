@@ -115,6 +115,8 @@ export const sq = {
   themeSystem: 'Sipas sistemit',
   themeToggle: 'Tema: {mode}',
   thesisDetails: 'Detajet',
+  thesisNotFound:
+    'Punimi nuk u gjet. Titulli ose mentori mund të kenë ndryshuar.',
   thesisPosition: '{index} nga {total}',
   title: 'Titulli',
   topTenShare: 'Pjesa e 10 mentorëve kryesorë',
