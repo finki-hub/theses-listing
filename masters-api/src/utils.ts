@@ -120,8 +120,9 @@ const spanTexts = (html: string): string[] =>
     toText(match.groups?.span ?? ''),
   );
 
-// The student comes as "<span>index</span> · <span>name</span>"; the API
-// serves "index - name", as before the site's redesign.
+// The student comes as a name, or as "<span>index</span> · <span>name</span>",
+// which the API serves as "index - name". The site stopped listing the index
+// in December 2026.
 const toStudent = (html: string): string => {
   const [index, name] = spanTexts(html);
 

@@ -7,7 +7,7 @@ import { parseMasterTheses } from '../utils.js';
 const ACADEMIC_TITLE_PREFIX_REGEX =
   /^(?:(?:ред|вонр|проф|доц|ас{2}|асист|акад)\.?|д-р|м-р)\s/iu;
 const DATE_ONLY_REGEX = /^(?:\d{1,2}\.\d{1,2}\.\d{4})?$/u;
-const STUDENT_FORMAT_REGEX = /^\d+ - /u;
+const STUDENT_FORMAT_REGEX = /^(?:\d+ - )?\p{Letter}/u;
 
 const getCredentials = (): null | { password: string; username: string } => {
   const username = process.env.CAS_USERNAME;
@@ -52,7 +52,7 @@ describe('Masters E2E', () => {
         <div class="card-body">
           <dl class="row facts mb-3">
             <dt class="col-sm-3">Студент</dt>
-            <dd class="col-sm-9"><span>654321</span> · <span>Other Student</span></dd>
+            <dd class="col-sm-9"><span>Other Student</span></dd>
           </dl>
         </div>
       </article>
@@ -79,7 +79,7 @@ describe('Masters E2E', () => {
       mentor: '',
       president: '',
       status: '',
-      student: '654321 - Other Student',
+      student: 'Other Student',
       title: 'Second',
     });
   });
@@ -111,9 +111,10 @@ describe('Masters E2E', () => {
         expect(thesis.student, 'student should not be empty').not.toBe('');
         expect(thesis.mentor, 'mentor should not be empty').not.toBe('');
 
-        expect(thesis.student, 'student should be "index - name"').toMatch(
-          STUDENT_FORMAT_REGEX,
-        );
+        expect(
+          thesis.student,
+          'student should be a name, with or without an index',
+        ).toMatch(STUDENT_FORMAT_REGEX);
 
         expect(
           thesis.mentor,
