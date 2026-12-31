@@ -84,7 +84,7 @@ const STUDENT_INDEXES: ReadonlyMap<string, string> = new Map([
   ['1559', '199013'],
 ]);
 
-const HAS_INDEX = /^\d+ - /u;
+export const HAS_INDEX = /^\d+ - /u;
 
 // Puts the known index before a bare name ("index - name"). An index FINKI
 // gives itself is kept.

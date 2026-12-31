@@ -2,6 +2,9 @@ export type MasterThesis = {
   dateOfPresentation: string;
   description: string;
   fileId: null | string;
+  // The student's index number, where FINKI gives none and FINKI Hub's data
+  // found it by the name.
+  matchedIndex?: string;
   member: string;
   mentor: string;
   president: string;

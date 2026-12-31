@@ -6,6 +6,9 @@ export const diplomaSchema = z.object({
   // Only doctoral dissertations have one, when it differs from the title.
   englishTitle: z.string().optional(),
   fileId: z.string().nullable(),
+  // Only master's theses: the index number shown before the student's name,
+  // where it was found by the name and may still change.
+  matchedIndex: z.string().optional(),
   member1: z.string(),
   member2: z.string(),
   mentor: z.string(),
@@ -22,6 +25,8 @@ export const masterThesisSchema = z.object({
   dateOfPresentation: z.string(),
   description: z.string(),
   fileId: z.string().nullable(),
+  // The student's index number, found by name where FINKI gives none.
+  matchedIndex: z.string().optional(),
   member: z.string(),
   mentor: z.string(),
   president: z.string(),

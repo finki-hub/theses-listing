@@ -59,11 +59,15 @@ export const fetchMasterTheses = async (): Promise<CatalogResult> => {
       dateOfSubmission: thesis.dateOfPresentation,
       description: thesis.description,
       fileId: thesis.fileId,
+      matchedIndex: thesis.matchedIndex,
       member1: thesis.president,
       member2: thesis.member,
       mentor: thesis.mentor,
       status: thesis.status,
-      student: thesis.student,
+      student:
+        thesis.matchedIndex === undefined
+          ? thesis.student
+          : `${thesis.matchedIndex} - ${thesis.student}`,
       title: thesis.title,
     })),
     ...getCatalogMetadata(response),
