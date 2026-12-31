@@ -66,6 +66,7 @@ it.each(['diplomas', 'masters'])(
       emptyError: 'No items',
       fetchItems: () => Promise.resolve([{ student: PRIVATE, title: PRIVATE }]),
       listPath: `/${service}`,
+      requiredFields: [],
       staleTtlSeconds: 60,
       timeoutMs: 50,
       ttlSeconds: 60,
@@ -166,6 +167,7 @@ it.each(['diplomas', 'masters'])(
       emptyError: 'No items',
       fetchItems: () => Promise.resolve([]),
       listPath: `/${service}`,
+      requiredFields: [],
       staleTtlSeconds: 60,
       timeoutMs: 50,
       ttlSeconds: 60,
@@ -232,6 +234,7 @@ it('reports a login page served as a file instead of passing it on', async () =>
     emptyError: 'No items',
     fetchItems: () => Promise.resolve([]),
     listPath: '/diplomas',
+    requiredFields: [],
     staleTtlSeconds: 60,
     timeoutMs: 50,
     ttlSeconds: 60,
@@ -310,7 +313,7 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
 });
 
 const captureUpstreamFailure = async (
-  fetchItems: () => Promise<readonly unknown[]>,
+  fetchItems: () => Promise<readonly object[]>,
   stale?: Response,
 ) => {
   const requests: string[] = [];
@@ -335,6 +338,7 @@ const captureUpstreamFailure = async (
     emptyError: 'No items',
     fetchItems,
     listPath: '/diplomas',
+    requiredFields: [],
     staleTtlSeconds: 60,
     timeoutMs: 50,
     ttlSeconds: 60,

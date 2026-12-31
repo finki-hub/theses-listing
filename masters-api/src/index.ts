@@ -88,6 +88,7 @@ const app = createCatalogApp({
   emptyError: 'No master theses found — authentication may have failed',
   fetchItems: fetchAllWithSheet,
   listPath: '/masters',
+  requiredFields: ['mentor', 'status', 'student', 'title'],
   staleTtlSeconds: MASTERS_LIST_STALE_TTL,
   timeoutMs: UPSTREAM_TIMEOUT_MS,
   ttlSeconds: MASTERS_LIST_CACHE_TTL,

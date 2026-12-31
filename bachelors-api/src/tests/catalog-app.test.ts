@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const CACHE_KEY = 'https://example.com/diplomas';
 const STALE_CACHE_KEY = 'https://example.com/diplomas?__catalog_stale=1';
+const STALE_HEADER = 'X-Data-Stale';
 const ENV = {
   CAS_PASSWORD: 'password',
   CAS_USERNAME: 'username',
@@ -13,6 +14,7 @@ const ENV = {
 };
 
 type DiplomaFixture = {
+  readonly fileId?: null | string;
   readonly title: string;
 };
 
@@ -47,6 +49,7 @@ const createTestApp = (
     emptyError: 'No items found',
     fetchItems: (_auth, signal) => fetchItems(signal),
     listPath: '/diplomas',
+    requiredFields: ['title'],
     staleTtlSeconds: 86_400,
     timeoutMs: 5,
     ttlSeconds: 3_600,
@@ -122,7 +125,7 @@ describe('catalog list resilience', () => {
     // Then
     expect(response.status).toBe(200);
     expect(response.headers.get('Warning')).toBe('110 - "Response is stale"');
-    expect(response.headers.get('X-Data-Stale')).toBe('true');
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
     expect(response.headers.get('X-Data-Updated-At')).toBe(
       '2026-09-10T08:30:00.000Z',
     );
@@ -275,7 +278,7 @@ describe('catalog list with a KV copy', () => {
 
     // Then
     expect(response.status).toBe(200);
-    expect(response.headers.get('X-Data-Stale')).toBe('true');
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
     expect(response.headers.get('X-Data-Updated-At')).not.toBeNull();
     await expect(response.json()).resolves.toEqual(fresh);
   });
@@ -294,6 +297,105 @@ describe('catalog list with a KV copy', () => {
     await requestWith(app, kv);
 
     // Then
-    expect(kv.puts).toHaveLength(2);
+    expect(kv.puts).toHaveLength(3);
+  });
+});
+
+const theses = (count: number, title = 'Diploma'): DiplomaFixture[] =>
+  Array.from({ length: count }, () => ({ title }));
+
+describe('catalog list after an upstream page change', () => {
+  const DAY_MS = 24 * 60 * 60 * 1_000;
+  let kv: MemoryKv;
+
+  // Each data center starts with an empty edge cache.
+  const refresh = (items: readonly DiplomaFixture[]) => {
+    vi.stubGlobal('caches', { default: new MemoryCache() });
+
+    return requestWith(
+      createTestApp(() => Promise.resolve(items)),
+      kv,
+    );
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    kv = new MemoryKv();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    [
+      'many theses lack a field',
+      [...theses(94), ...theses(6, '')],
+      'incomplete_result',
+    ],
+    ['the list shrinks a lot', theses(89), 'shrunken_result'],
+  ])('keeps the last good list when %s', async (_name, broken, reason) => {
+    await refresh(theses(100));
+    // Old enough for the KV copy to be rewritten.
+    vi.setSystemTime(Date.now() + DAY_MS);
+    const saves = kv.puts.length;
+
+    const response = await refresh(broken);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
+    await expect(response.json()).resolves.toEqual(theses(100));
+    expect(kv.puts).toHaveLength(saves);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls)).toContain(
+      reason,
+    );
+  });
+
+  it('keeps the last good list when every document is gone', async () => {
+    const withFiles = theses(100).map((thesis, index) => ({
+      ...thesis,
+      fileId: index === 0 ? '1' : null,
+    }));
+    const accepted = await refresh(withFiles);
+    expect(accepted.headers.get(STALE_HEADER)).toBeNull();
+
+    const response = await refresh(
+      withFiles.map((thesis) => ({ ...thesis, fileId: null })),
+    );
+
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
+    await expect(response.json()).resolves.toEqual(withFiles);
+  });
+
+  it('accepts a few blank fields and a slightly shorter list', async () => {
+    await refresh(theses(100));
+
+    const response = await refresh([...theses(87), ...theses(4, '')]);
+
+    expect(response.headers.get(STALE_HEADER)).toBeNull();
+    await expect(response.json()).resolves.toHaveLength(91);
+  });
+
+  it('accepts a list that stays shorter for a week', async () => {
+    await refresh(theses(100));
+    vi.setSystemTime(Date.now() + 7 * DAY_MS);
+
+    const response = await refresh(theses(50));
+
+    expect(response.headers.get(STALE_HEADER)).toBeNull();
+    await expect(response.json()).resolves.toHaveLength(50);
+  });
+
+  it('returns 502 for a broken list when there is no good one', async () => {
+    const response = await refresh(theses(100, ''));
+
+    expect(response.status).toBe(502);
+    expect(kv.puts).toHaveLength(0);
   });
 });

@@ -124,7 +124,7 @@ it('only accepts known client kinds on request_completed and $exception', () => 
   ).not.toHaveProperty('client_kind');
 });
 
-const createRecordingApp = (fetchItems: () => Promise<readonly unknown[]>) => {
+const createRecordingApp = (fetchItems: () => Promise<readonly object[]>) => {
   const requests: string[] = [];
   const tasks: Array<Promise<unknown>> = [];
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -145,6 +145,7 @@ const createRecordingApp = (fetchItems: () => Promise<readonly unknown[]>) => {
     emptyError: 'No items',
     fetchItems,
     listPath: '/diplomas',
+    requiredFields: [],
     staleTtlSeconds: 60,
     timeoutMs: 50,
     ttlSeconds: 60,
