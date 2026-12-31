@@ -186,8 +186,16 @@ const normalizeLatinVariants = (value: string) => {
   return normalized;
 };
 
+// Already lower-cased text needs none of transliterateToLatin's case handling,
+// which is too slow for whole abstracts.
+const transliterateLowerCase = (value: string) =>
+  value.replaceAll(
+    /\p{Script=Cyrillic}/gu,
+    (character) => CYRILLIC_TO_LATIN[character] ?? character,
+  );
+
 export const normalizeSearchText = (value: string) =>
-  normalizeLatinVariants(transliterateToLatin(value.toLowerCase()))
+  normalizeLatinVariants(transliterateLowerCase(value.toLowerCase()))
     .normalize('NFKD')
     .replaceAll(/\p{Mark}+/gu, '')
     .replaceAll(/[^\p{Letter}\p{Number}]+/gu, ' ')
@@ -206,6 +214,33 @@ const normalizeCatalogText = (value: string) => {
   const normalized = normalizeSearchText(value);
   normalizedCache.set(value, normalized);
   return normalized;
+};
+
+const WARM_BATCH = 50;
+
+// Normalizing every abstract at once would freeze a phone for seconds, so do it
+// ahead of time in short batches. Returns a function that stops it.
+export const warmSearchCache = (
+  values: readonly string[],
+  onDone: () => void,
+) => {
+  let index = 0;
+  let timer: ReturnType<typeof setTimeout>;
+  const runBatch = () => {
+    const batch = values.slice(index, index + WARM_BATCH);
+    for (const value of batch) {
+      normalizeCatalogText(value);
+    }
+
+    index += WARM_BATCH;
+    if (index < values.length) timer = setTimeout(runBatch, 0);
+    else onDone();
+  };
+
+  timer = setTimeout(runBatch, 0);
+  return () => {
+    clearTimeout(timer);
+  };
 };
 
 export const matchesNormalizedSearch = (

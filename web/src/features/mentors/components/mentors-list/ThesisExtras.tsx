@@ -1,5 +1,5 @@
 import { Maximize2 } from '@lucide/solid';
-import { For, Show } from 'solid-js';
+import { createMemo, For, Show } from 'solid-js';
 
 import type { Diploma } from '@/types';
 
@@ -7,13 +7,59 @@ import { useLanguage } from '@/lib/LanguageProvider';
 
 import type { SectionId } from '../../section';
 
-import { displayName } from '../../utils';
-import HighlightedText from '../HighlightedText';
+import { findExcerpt } from '../../highlight';
+import { matchesThesisFields } from '../../selectors';
+import {
+  displayName,
+  matchesNormalizedSearch,
+  normalizeSearchText,
+} from '../../utils';
+import HighlightedText, {
+  useSearchAbstracts,
+  useSearchQuery,
+} from '../HighlightedText';
 
 type ThesisExtrasProps = {
   diploma: Diploma;
   onShowDetails: (trigger: HTMLElement) => void;
   section: SectionId;
+};
+
+// Where a search matched something the list doesn't show: the English title or
+// the abstract.
+const HiddenMatch = (props: { diploma: Diploma; section: SectionId }) => {
+  const { t } = useLanguage();
+  const query = useSearchQuery();
+  const abstracts = useSearchAbstracts();
+  const match = createMemo(() => {
+    const normalized = normalizeSearchText(query());
+    const { description, englishTitle, title } = props.diploma;
+    if (normalized.length === 0 || matchesNormalizedSearch(title, normalized))
+      return null;
+    if (englishTitle && matchesNormalizedSearch(englishTitle, normalized))
+      return { isAbstract: false, text: englishTitle };
+    if (
+      !abstracts() ||
+      matchesThesisFields(props.diploma, props.section, normalized)
+    )
+      return null;
+
+    const excerpt = findExcerpt(description, query());
+    return excerpt === null ? null : { isAbstract: true, text: excerpt };
+  });
+
+  return (
+    <Show when={match()}>
+      {(found) => (
+        <div class="mt-1 text-xs leading-snug text-muted-foreground">
+          <span class="font-medium">
+            {found().isAbstract ? t().abstract : t().englishTitle}:
+          </span>{' '}
+          <HighlightedText text={found().text} />
+        </div>
+      )}
+    </Show>
+  );
 };
 
 // Committee members and a link to the full details, shown under a thesis title.
@@ -28,6 +74,10 @@ const ThesisExtras = (props: ThesisExtrasProps) => {
 
   return (
     <>
+      <HiddenMatch
+        diploma={props.diploma}
+        section={props.section}
+      />
       <Show when={members().length > 0}>
         <div class="mt-1 text-xs leading-snug text-muted-foreground">
           <span class="font-medium">{t().committee}:</span>{' '}

@@ -44,6 +44,7 @@ export const en = {
   repository: 'Repository',
   retry: 'Try again',
   search: 'Search',
+  searchAbstracts: 'Search abstracts too',
   searchPerson: 'Search for “{name}”',
   searchPlaceholder: 'Search by mentor, title, student, committee or status…',
   searchPlaceholderShort: 'Mentor, title, student…',

@@ -46,6 +46,7 @@ export const sq = {
   repository: 'Repozitori',
   retry: 'Provo përsëri',
   search: 'Kërko',
+  searchAbstracts: 'Kërko edhe në abstrakte',
   searchPerson: 'Kërko „{name}“',
   searchPlaceholder:
     'Kërko sipas mentorit, titullit, studentit, komisionit ose statusit…',

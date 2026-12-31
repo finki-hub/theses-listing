@@ -1,4 +1,4 @@
-import { FilterX } from '@lucide/solid';
+import { FilterX, LoaderCircle } from '@lucide/solid';
 import { createUniqueId, For, Show } from 'solid-js';
 
 import { Button } from '@/components/ui/button';
@@ -19,14 +19,17 @@ import MentorsSearchInput from './MentorsSearchInput';
 import StatusToneFilter from './StatusToneFilter';
 
 type MentorsToolbarProps = {
+  abstractsPending: boolean;
   filteredDiplomasCount: number;
   filteredMentorsCount: number;
   hasActiveFilters: boolean;
   lastUpdatedAt: null | string;
   onClearFilters: () => void;
   search: string;
+  searchAbstracts: boolean;
   section: SectionId;
   setSearch: (value: string) => void;
+  setSearchAbstracts: (value: boolean) => void;
   setStatusFilter: (value: string) => void;
   setYearFilter: (value: string) => void;
   statusFilter: string;
@@ -150,15 +153,32 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
         </div>
       </div>
 
-      <Show when={tracksProgress(props.section)}>
-        <div class="mt-3">
+      <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
+        <label class="inline-flex cursor-pointer items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground sm:self-auto">
+          <input
+            checked={props.searchAbstracts}
+            class="size-4 cursor-pointer accent-primary"
+            onChange={(event) => {
+              props.setSearchAbstracts(event.currentTarget.checked);
+            }}
+            type="checkbox"
+          />
+          {t().searchAbstracts}
+          <Show when={props.abstractsPending}>
+            <LoaderCircle
+              aria-hidden="true"
+              class="size-4 animate-spin"
+            />
+          </Show>
+        </label>
+        <Show when={tracksProgress(props.section)}>
           <StatusToneFilter
             counts={props.toneCounts}
             onChange={props.setStatusFilter}
             value={props.statusFilter}
           />
-        </div>
-      </Show>
+        </Show>
+      </div>
 
       <div class="mt-3 flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">

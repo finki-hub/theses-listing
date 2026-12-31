@@ -39,10 +39,15 @@ import {
 import { findThesisByKey, getThesisKey } from '../thesis-key';
 import {
   type FilteredMentorSummary,
+  type InitialMentorsPageState,
   isCountSort,
   type SortField,
 } from '../types';
-import { aggregateByMentor, countCommitteeSeats } from '../utils';
+import {
+  aggregateByMentor,
+  countCommitteeSeats,
+  warmSearchCache,
+} from '../utils';
 import { countByYear } from '../year-stats';
 import {
   countAutoExpandable,
@@ -221,6 +226,54 @@ const createThesisSelection = (options: {
   };
 };
 
+// Once someone searches, get the abstracts ready in case they include them.
+// Until then an abstract search shows the other matches.
+const createAbstractSearch = (options: {
+  diplomas: Accessor<Diploma[] | undefined>;
+  initial: boolean;
+  search: Accessor<string>;
+}) => {
+  const [searchAbstracts, setSearchAbstracts] = createSignal(options.initial);
+  const [ready, setReady] = createSignal(false);
+  const isSearching = createMemo(() => options.search().trim().length > 0);
+  createEffect(
+    () => (isSearching() ? options.diplomas() : undefined),
+    (items) =>
+      items &&
+      warmSearchCache(
+        items.map((diploma) => diploma.description),
+        () => {
+          setReady(true);
+        },
+      ),
+  );
+  return {
+    abstractsPending: () => searchAbstracts() && isSearching() && !ready(),
+    includeAbstracts: () => searchAbstracts() && ready(),
+    searchAbstracts,
+    setSearchAbstracts,
+  };
+};
+
+const createSort = (
+  initial: Pick<InitialMentorsPageState, 'sortDirection' | 'sortField'>,
+) => {
+  const [sortField, setSortField] = createSignal(initial.sortField);
+  const [sortDirection, setSortDirection] = createSignal(initial.sortDirection);
+
+  const handleSort = (field: SortField) => {
+    if (sortField() === field) {
+      setSortDirection((previous) => (previous === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+
+    setSortField(field);
+    setSortDirection(isCountSort(field) ? 'desc' : 'asc');
+  };
+
+  return { handleSort, sortDirection, sortField };
+};
+
 export const useMentorsPageState = (
   config: SectionConfig,
   language: Accessor<Language> = () => 'mk',
@@ -238,14 +291,16 @@ export const useMentorsPageState = (
       setLoadError,
     });
   const [search, setSearch] = createSignal(initialState.search);
+  const abstracts = createAbstractSearch({
+    diplomas,
+    initial: initialState.searchAbstracts,
+    search,
+  });
   const [statusFilter, setStatusFilter] = createSignal(
     initialState.statusFilter,
   );
   const [yearFilter, setYearFilter] = createSignal(initialState.yearFilter);
-  const [sortField, setSortField] = createSignal(initialState.sortField);
-  const [sortDirection, setSortDirection] = createSignal(
-    initialState.sortDirection,
-  );
+  const { handleSort, sortDirection, sortField } = createSort(initialState);
   const mentorSummaries = createMemo(() => {
     const data = diplomas();
     return data ? aggregateByMentor(data) : [];
@@ -256,6 +311,7 @@ export const useMentorsPageState = (
       getStatusTone,
       language: sortField() === 'mentor' ? language() : 'mk',
       query: search(),
+      searchAbstracts: abstracts.includeAbstracts(),
       section: config.id,
       selectedStatus: statusFilter(),
       selectedYear: yearFilter(),
@@ -279,6 +335,7 @@ export const useMentorsPageState = (
       buildFilteredSummaries({
         getStatusTone,
         query: search(),
+        searchAbstracts: abstracts.includeAbstracts(),
         section: config.id,
         selectedStatus: '',
         selectedYear: yearFilter(),
@@ -321,16 +378,21 @@ export const useMentorsPageState = (
 
   // This local-only key invalidates linkage synchronously, even before effects run.
   const searchIntent = () => ({
-    filters: JSON.stringify([statusFilter(), yearFilter()]),
+    filters: JSON.stringify([
+      statusFilter(),
+      yearFilter(),
+      ...(abstracts.searchAbstracts() ? ['abstracts'] : []),
+    ]),
     query: search(),
     sort: JSON.stringify([sortField(), sortDirection()]),
   });
+  const isSettled = () => !diplomas.loading() && loadError() === null;
   const searchAnalytics = createSearchAnalytics({
     active: () => search().trim().length > 0,
     autoExpandedCount: () => countAutoExpandable(filteredSummaries()),
     count: () => filteredSummaries().length,
     intent: searchIntent,
-    ready: () => !diplomas.loading() && loadError() === null,
+    ready: () => isSettled() && !abstracts.abstractsPending(),
     section: config.id,
   });
 
@@ -352,6 +414,7 @@ export const useMentorsPageState = (
     () => ({
       expandedMentors: manualExpanded(),
       search: search(),
+      searchAbstracts: abstracts.searchAbstracts(),
       sortDirection: sortDirection(),
       sortField: sortField(),
       statusFilter: statusFilter(),
@@ -363,19 +426,6 @@ export const useMentorsPageState = (
     },
   );
 
-  const getStatusInfo = (status: string) =>
-    getSectionStatusInfo(config, status);
-
-  const handleSort = (field: SortField) => {
-    if (sortField() === field) {
-      setSortDirection((previous) => (previous === 'asc' ? 'desc' : 'asc'));
-      return;
-    }
-
-    setSortField(field);
-    setSortDirection(isCountSort(field) ? 'desc' : 'asc');
-  };
-
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('');
@@ -383,6 +433,7 @@ export const useMentorsPageState = (
   };
 
   return {
+    ...abstracts,
     ...thesis,
     clearFilters,
     committeeCounts,
@@ -392,7 +443,7 @@ export const useMentorsPageState = (
     filteredSummaries,
     getCountShare,
     getSearchAttemptId: searchAnalytics.getSearchAttemptId,
-    getStatusInfo,
+    getStatusInfo: (status: string) => getSectionStatusInfo(config, status),
     getStatusTone,
     handleSort,
     hasActiveFilters,

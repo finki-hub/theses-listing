@@ -18,6 +18,8 @@ const MASTERS_TAB = 'Master’s theses';
 const DOCTORAL_TAB = 'Doctoral dissertations';
 
 const EXPANDED_MENTOR_URL = /mentor=Ana\+Petrovska/u;
+const IN_PROGRESS_CHIP = /^In progress ?\d/u;
+const ABSTRACT_SEARCH_URL = /q=study&abstracts=1/u;
 const SEARCH_URL = /q=lossless/u;
 const CANCELLED_CHIP = /Cancelled/u;
 const COMPLETED_CHIP = /Completed/u;
@@ -92,6 +94,31 @@ test('searches theses and clears the search', async ({ page }) => {
 
   await expect(search).toHaveValue('');
   await expect(mentorButton(page, ANA)).toBeVisible();
+});
+
+test('searches abstracts when asked to and links the choice', async ({
+  page,
+}) => {
+  await mockCatalogs(page);
+  await page.goto('/?q=study');
+  await expect(page.getByText('No results')).toBeVisible();
+
+  await page.getByRole('checkbox', { name: 'Search abstracts too' }).check();
+
+  await expect(page.getByText('Abstract: A study of path')).toBeVisible();
+  // Tab order follows the layout: the checkbox, then the state filter.
+  await page.getByRole('checkbox', { name: 'Search abstracts too' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: IN_PROGRESS_CHIP }),
+  ).toBeFocused();
+  await expect(page).toHaveURL(ABSTRACT_SEARCH_URL);
+
+  await page.reload();
+  await expect(
+    page.getByRole('checkbox', { name: 'Search abstracts too' }),
+  ).toBeChecked();
+  await expect(page.getByText('Abstract: A study of path')).toBeVisible();
 });
 
 test('filters by state and clears the filters', async ({ page }) => {

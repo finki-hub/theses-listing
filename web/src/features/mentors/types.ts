@@ -6,13 +6,14 @@ export type FilteredMentorSummary = MentorSummary & {
   // workload when no filters are active.
   inProgressCount: number;
   // True when an active search matched the mentor's name rather than only
-  // the theses' titles, students or statuses.
+  // the theses' titles, students, statuses or abstracts.
   matchedByMentor: boolean;
 };
 
 export type InitialMentorsPageState = {
   expandedMentors: string[];
   search: string;
+  searchAbstracts: boolean;
   sortDirection: SortDirection;
   sortField: SortField;
   statusFilter: string;

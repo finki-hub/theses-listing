@@ -28,14 +28,19 @@ const thesis: Diploma = {
   title: 'Наслов',
 };
 
-const search = (query: string) =>
+const search = (
+  query: string,
+  searchAbstracts = false,
+  theses: Diploma[] = [thesis],
+) =>
   buildFilteredSummaries({
     query,
+    searchAbstracts,
     selectedStatus: '',
     selectedYear: '',
     sortDirection: 'desc',
     sortField: 'totalDiplomas',
-    summaries: aggregateByMentor([thesis]),
+    summaries: aggregateByMentor(theses),
   });
 
 describe('buildFilteredSummaries search', () => {
@@ -45,8 +50,23 @@ describe('buildFilteredSummaries search', () => {
     expect(search('Борисов')[0]?.matchedByMentor).toBe(false);
   });
 
-  it('does not search abstracts', () => {
+  it('searches abstracts only when asked to', () => {
     expect(search('апстракт')).toHaveLength(0);
+    expect(search('mashinsko', true)).toHaveLength(1);
+  });
+
+  it('lists theses that match only in the abstract last', () => {
+    const titled = { ...thesis, title: 'Машинско учење' };
+
+    expect(
+      search('машинско', true, [thesis, titled])[0]?.filteredDiplomas,
+    ).toEqual([titled, thesis]);
+  });
+
+  it('matches English titles', () => {
+    expect(
+      search('neural', false, [{ ...thesis, englishTitle: 'Neural networks' }]),
+    ).toHaveLength(1);
   });
 });
 

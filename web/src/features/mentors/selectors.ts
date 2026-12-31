@@ -42,6 +42,7 @@ export const RECENT_DAYS = 30;
 type FilterOptions = {
   getStatusTone: (status: string) => StatusTone;
   query: string;
+  searchAbstracts: boolean;
   section: SectionId;
   selectedStatus: string;
   selectedTone: null | StatusTone;
@@ -65,6 +66,20 @@ const matchesStatusFilter = (diploma: Diploma, options: FilterOptions) =>
       diploma.status === options.selectedStatus
     : options.getStatusTone(diploma.status) === options.selectedTone;
 
+// Whether a normalized query matches what the list shows of a thesis (or its
+// English title), as opposed to its abstract.
+export const matchesThesisFields = (
+  diploma: Diploma,
+  section: SectionId,
+  query: string,
+): boolean =>
+  matchesNormalizedSearch(diploma.title, query) ||
+  matchesNormalizedSearch(diploma.englishTitle ?? '', query) ||
+  matchesNormalizedSearch(diploma.student, query) ||
+  matchesNormalizedSearch(diploma.member1, query) ||
+  matchesNormalizedSearch(diploma.member2, query) ||
+  matchesStatusSearch(diploma.status, section, query);
+
 const matchesDiploma = (
   diploma: Diploma,
   options: FilterOptions,
@@ -75,13 +90,24 @@ const matchesDiploma = (
   const matchesSearch =
     options.query.length === 0 ||
     mentorMatches ||
-    matchesNormalizedSearch(diploma.title, options.query) ||
-    matchesNormalizedSearch(diploma.student, options.query) ||
-    matchesNormalizedSearch(diploma.member1, options.query) ||
-    matchesNormalizedSearch(diploma.member2, options.query) ||
-    matchesStatusSearch(diploma.status, options.section, options.query);
+    matchesThesisFields(diploma, options.section, options.query) ||
+    (options.searchAbstracts &&
+      matchesNormalizedSearch(diploma.description, options.query));
 
   return matchesStatus && matchesYear && matchesSearch;
+};
+
+// Theses that only mention the query in their abstract go last.
+const directMatchesFirst = (
+  diplomas: Diploma[],
+  options: FilterOptions,
+): Diploma[] => {
+  const direct = new Set(
+    diplomas.filter((diploma) =>
+      matchesThesisFields(diploma, options.section, options.query),
+    ),
+  );
+  return [...direct, ...diplomas.filter((diploma) => !direct.has(diploma))];
 };
 
 type CompareOptions = {
@@ -125,6 +151,8 @@ export const buildFilteredSummaries = (options: {
   getStatusTone?: (status: string) => StatusTone;
   language?: Language;
   query: string;
+  // Off by default: broad keywords match many abstracts.
+  searchAbstracts?: boolean;
   section?: SectionId;
   selectedStatus: string;
   selectedYear: string;
@@ -138,6 +166,7 @@ export const buildFilteredSummaries = (options: {
   const filterOptions: FilterOptions = {
     getStatusTone: options.getStatusTone ?? (() => 'unknown'),
     query: normalizedQuery,
+    searchAbstracts: options.searchAbstracts ?? false,
     section: options.section ?? 'diplomas',
     selectedStatus: options.selectedStatus,
     selectedTone: parseToneFilter(options.selectedStatus),
@@ -159,7 +188,10 @@ export const buildFilteredSummaries = (options: {
         ? null
         : {
             ...summary,
-            filteredDiplomas: matchingDiplomas,
+            filteredDiplomas:
+              !mentorMatches && filterOptions.searchAbstracts
+                ? directMatchesFirst(matchingDiplomas, filterOptions)
+                : matchingDiplomas,
             inProgressCount: matchingDiplomas.filter(
               (diploma) =>
                 filterOptions.getStatusTone(diploma.status) === 'progress',

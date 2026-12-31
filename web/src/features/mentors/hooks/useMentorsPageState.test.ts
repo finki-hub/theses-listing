@@ -108,6 +108,30 @@ const defineSearchShapeTests = () => {
 };
 
 const defineSearchAndSelectionTests = () => {
+  it('adds abstract matches from a link once they are ready, and reports the search only then', async () => {
+    vi.useFakeTimers();
+    stubBrowserLocation('?q=description&abstracts=1');
+    vi.mocked(captureAnalytics).mockClear();
+    // More than one batch of abstracts.
+    const items = Array.from({ length: 60 }, (_, index) => ({
+      ...DIPLOMA,
+      student: `Student ${index}`,
+    }));
+    const state = createTestState(() =>
+      Promise.resolve(createCatalogResult(items)),
+    );
+    expect(state.abstractsPending()).toBe(true);
+    await vi.runAllTimersAsync();
+
+    expect(state.abstractsPending()).toBe(false);
+    expect(state.filteredDiplomasCount()).toBe(60);
+    const searches = vi
+      .mocked(captureAnalytics)
+      .mock.calls.filter(([event]) => event !== 'catalog_load_result');
+    expect(searches).toHaveLength(1);
+    expect(searches[0]?.[1]).toMatchObject({ result_count: 1 });
+  });
+
   it('preserves filters, raw mentor identity and loaded data when language changes', async () => {
     vi.useFakeTimers();
     const mentor = 'Ѓорѓи Ќосев';

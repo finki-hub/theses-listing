@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { findHighlightRanges } from './highlight';
+import { findExcerpt, findHighlightRanges } from './highlight';
+
+const CUT_BETWEEN_WORDS = /^…(?:почеток )+React(?: крај)+…$/u;
 
 const highlighted = (text: string, query: string) =>
   findHighlightRanges(text, query).map(([start, end]) =>
@@ -40,5 +42,22 @@ describe('findHighlightRanges', () => {
     expect(findHighlightRanges('Наслов', '')).toEqual([]);
     expect(findHighlightRanges('Наслов', '  ')).toEqual([]);
     expect(findHighlightRanges('Наслов', 'xyz')).toEqual([]);
+  });
+});
+
+describe('findExcerpt', () => {
+  it('returns a short text whole and nothing without a match', () => {
+    expect(findExcerpt('Развој со  React.', 'react')).toBe('Развој со React.');
+    expect(findExcerpt('Развој', 'react')).toBeNull();
+  });
+
+  it('cuts a long text between words around the first match', () => {
+    const excerpt = findExcerpt(
+      `${'почеток '.repeat(40)}React${' крај'.repeat(60)}`,
+      'react',
+    );
+
+    expect(excerpt).toMatch(CUT_BETWEEN_WORDS);
+    expect(excerpt?.length).toBeLessThan(200);
   });
 });

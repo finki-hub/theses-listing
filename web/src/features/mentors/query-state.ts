@@ -67,6 +67,7 @@ export const getInitialMentorsPageState = (
   return {
     expandedMentors,
     search: search ?? '',
+    searchAbstracts: params.get('abstracts') === '1',
     sortDirection: nextSortDirection,
     sortField: nextSortField,
     statusFilter,
@@ -78,6 +79,7 @@ export const getInitialMentorsPageState = (
 export const syncMentorsSearchParams = (options: {
   expandedMentors: readonly string[];
   search: string;
+  searchAbstracts?: boolean;
   sortDirection: SortDirection;
   sortField: SortField;
   statusFilter: string;
@@ -90,6 +92,7 @@ export const syncMentorsSearchParams = (options: {
 
   if (trimmedSearch.length > 0) {
     params.set('q', trimmedSearch);
+    if (options.searchAbstracts) params.set('abstracts', '1');
   }
 
   if (options.statusFilter.length > 0) {

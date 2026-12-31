@@ -46,6 +46,7 @@ export const tr = {
   repository: 'Depo',
   retry: 'Tekrar dene',
   search: 'Ara',
+  searchAbstracts: 'Özetlerde de ara',
   searchPerson: '“{name}” için ara',
   searchPlaceholder:
     'Danışman, başlık, öğrenci, komisyon veya duruma göre ara…',

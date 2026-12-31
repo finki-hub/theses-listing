@@ -4,6 +4,21 @@ export type HighlightRange = readonly [start: number, end: number];
 
 const SEARCHABLE_CHARACTER = /[\p{Letter}\p{Mark}\p{Number}]/u;
 
+// Texts share few distinct characters, and normalizing each one is slow.
+const fragments = new Map<string, string>();
+
+const normalizeCharacter = (character: string): string => {
+  let fragment = fragments.get(character);
+  if (fragment === undefined) {
+    fragment =
+      normalizeSearchText(character) ||
+      (SEARCHABLE_CHARACTER.test(character) ? '' : ' ');
+    fragments.set(character, fragment);
+  }
+
+  return fragment;
+};
+
 // Builds the same normalized form used for searching, while remembering which
 // original character produced each normalized character, so matches can be
 // mapped back onto the displayed text.
@@ -13,11 +28,7 @@ const buildNormalizedIndex = (text: string) => {
   let offset = 0;
 
   for (const character of text) {
-    const fragment =
-      normalizeSearchText(character) ||
-      (SEARCHABLE_CHARACTER.test(character) ? '' : ' ');
-
-    for (const normalizedCharacter of fragment) {
+    for (const normalizedCharacter of normalizeCharacter(character)) {
       const isRepeatedSpace =
         normalizedCharacter === ' ' &&
         (normalized.length === 0 || normalized.endsWith(' '));
@@ -36,6 +47,9 @@ const buildNormalizedIndex = (text: string) => {
   // Mirror the two-letter Latin equivalent folded by normalizeSearchText.
   return { normalized: normalized.replaceAll('dj', 'gj'), sourceIndex };
 };
+
+const EXCERPT_BEFORE = 60;
+const EXCERPT_AFTER = 120;
 
 export const findHighlightRanges = (
   text: string,
@@ -73,4 +87,24 @@ export const findHighlightRanges = (
   }
 
   return ranges;
+};
+
+// The part of a long text around the first match, cut between words.
+export const findExcerpt = (text: string, query: string): null | string => {
+  const [match] = findHighlightRanges(text, query);
+  if (match === undefined) return null;
+
+  const [matchStart, matchEnd] = match;
+  let start = Math.max(0, matchStart - EXCERPT_BEFORE);
+  while (start > 0 && start < matchStart && text.charAt(start - 1).trim()) {
+    start += 1;
+  }
+
+  let end = Math.min(text.length, matchEnd + EXCERPT_AFTER);
+  while (end < text.length && end > matchEnd && text.charAt(end).trim()) {
+    end -= 1;
+  }
+
+  const excerpt = text.slice(start, end).trim().replaceAll(/\s+/gu, ' ');
+  return `${start > 0 ? '…' : ''}${excerpt}${end < text.length ? '…' : ''}`;
 };

@@ -46,6 +46,7 @@ export const mk = {
   repository: 'Репозиториум',
   retry: 'Обиди се повторно',
   search: 'Пребарување',
+  searchAbstracts: 'Пребарувај и во апстрактите',
   searchPerson: 'Пребарај „{name}“',
   searchPlaceholder:
     'Пребарувај по ментор, наслов, студент, комисија или статус…',

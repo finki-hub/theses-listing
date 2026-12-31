@@ -42,6 +42,7 @@ export type MentorListItemProps = {
 };
 
 export type MentorsListProps = {
+  abstractsPending: boolean;
   filteredSummaries: FilteredMentorSummary[];
   getCountShare: (count: number) => number;
   getFileUrl: (fileId: null | string) => null | string;
