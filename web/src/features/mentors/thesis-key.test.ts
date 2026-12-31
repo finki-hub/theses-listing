@@ -61,6 +61,20 @@ describe('thesis keys', () => {
     ).toBe(thesis.student);
   });
 
+  it('leaves a matched index number out of the link', () => {
+    const matched = (matchedIndex: string) => ({
+      ...toDiploma(thesis),
+      matchedIndex,
+      student: `${matchedIndex} - ${thesis.student}`,
+    });
+    const key = getThesisKey(matched('199001'));
+
+    expect(key).toBe(getThesisKey(thesis));
+    // The number is corrected, or missing for a while.
+    expect(findThesisByKey([matched('209001')], key)).toBeDefined();
+    expect(findThesisByKey([toDiploma(thesis)], key)).toBeDefined();
+  });
+
   it('tells theses apart by student, title and mentor', () => {
     const key = getThesisKey(thesis);
 

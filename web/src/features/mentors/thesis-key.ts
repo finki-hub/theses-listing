@@ -18,10 +18,21 @@ const hashKey = (parts: readonly string[]) => {
   return (hash >>> 0).toString(36);
 };
 
-type KeyParts = Pick<Diploma, 'mentor' | 'student' | 'title'>;
+type KeyParts = Pick<Diploma, 'matchedIndex' | 'mentor' | 'student' | 'title'>;
 
+const STUDENT_INDEX_REGEX = /^\s*\d+ - /u;
+
+const nameOf = ({ student }: KeyParts) =>
+  student.replace(STUDENT_INDEX_REGEX, '');
+
+// A matched index number can be corrected or missing for a while, so links
+// leave it out.
 const partsOf = (diploma: KeyParts) =>
-  [diploma.student, diploma.title, diploma.mentor].map((part) => part.trim());
+  [
+    diploma.matchedIndex === undefined ? diploma.student : nameOf(diploma),
+    diploma.title,
+    diploma.mentor,
+  ].map((part) => part.trim());
 
 // Runs of spaces count as one, so other FINKI Hub services, which tidy the
 // spacing, can link a thesis too.
@@ -31,15 +42,10 @@ export const getThesisKey = (diploma: KeyParts) =>
 // Links shared before the spacing was tidied keep working.
 const getLegacyThesisKey = (diploma: KeyParts) => hashKey(partsOf(diploma));
 
-const STUDENT_INDEX_REGEX = /^\s*\d+ - /u;
-
 // Links shared while FINKI listed a student without the index number keep
 // working once the number is back.
 const getNameOnlyThesisKey = (diploma: KeyParts) =>
-  getThesisKey({
-    ...diploma,
-    student: diploma.student.replace(STUDENT_INDEX_REGEX, ''),
-  });
+  getThesisKey({ ...diploma, student: nameOf(diploma) });
 
 export const findThesisByKey = (
   diplomas: readonly Diploma[],

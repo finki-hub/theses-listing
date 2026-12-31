@@ -90,6 +90,11 @@ describe('fetchMasterTheses', () => {
       '209002 - Listed',
       'Unknown',
     ]);
+    expect(items.map(({ matchedIndex }) => matchedIndex)).toEqual([
+      '199001',
+      undefined,
+      undefined,
+    ]);
   });
 });
 
