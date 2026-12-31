@@ -13,6 +13,7 @@ import {
 } from '@/fetch.js';
 
 import { fetchSheetTheses, mergeTheses } from './sheet.js';
+import { withStudentIndex } from './student-indexes.js';
 import { parseMasterTheses } from './utils.js';
 
 const CACHE_KEY = 'https://magisterski-api.finki-hub.com/masters';
@@ -40,7 +41,7 @@ const fetchAllMasterTheses = async (
 
     const parsed = parseMasterTheses(await listResponse.text());
 
-    theses.push(...parsed);
+    theses.push(...parsed.map((thesis) => withStudentIndex(thesis)));
 
     if (parsed.length < PAGE_SIZE) break;
 

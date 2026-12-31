@@ -31,13 +31,23 @@ export const getThesisKey = (diploma: KeyParts) =>
 // Links shared before the spacing was tidied keep working.
 const getLegacyThesisKey = (diploma: KeyParts) => hashKey(partsOf(diploma));
 
+const STUDENT_INDEX_REGEX = /^\s*\d+ - /u;
+
+// Links shared while FINKI listed a student without the index number keep
+// working once the number is back.
+const getNameOnlyThesisKey = (diploma: KeyParts) =>
+  getThesisKey({
+    ...diploma,
+    student: diploma.student.replace(STUDENT_INDEX_REGEX, ''),
+  });
+
 export const findThesisByKey = (
   diplomas: readonly Diploma[],
   key: string,
 ): Diploma | undefined =>
   key.length === 0
     ? undefined
-    : diplomas.find(
+    : (diplomas.find(
         (diploma) =>
           getThesisKey(diploma) === key || getLegacyThesisKey(diploma) === key,
-      );
+      ) ?? diplomas.find((diploma) => getNameOnlyThesisKey(diploma) === key));
