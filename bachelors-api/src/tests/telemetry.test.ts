@@ -313,7 +313,7 @@ it('drops arbitrary properties, event names, dynamic routes and revision overrid
 });
 
 const captureUpstreamFailure = async (
-  fetchItems: () => Promise<readonly unknown[]>,
+  fetchItems: () => Promise<readonly object[]>,
   stale?: Response,
 ) => {
   const requests: string[] = [];

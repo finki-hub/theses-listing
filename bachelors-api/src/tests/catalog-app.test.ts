@@ -14,6 +14,7 @@ const ENV = {
 };
 
 type DiplomaFixture = {
+  readonly fileId?: null | string;
   readonly title: string;
 };
 
@@ -354,6 +355,22 @@ describe('catalog list after an upstream page change', () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).toContain(
       reason,
     );
+  });
+
+  it('keeps the last good list when every document is gone', async () => {
+    const withFiles = theses(100).map((thesis, index) => ({
+      ...thesis,
+      fileId: index === 0 ? '1' : null,
+    }));
+    const accepted = await refresh(withFiles);
+    expect(accepted.headers.get(STALE_HEADER)).toBeNull();
+
+    const response = await refresh(
+      withFiles.map((thesis) => ({ ...thesis, fileId: null })),
+    );
+
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
+    await expect(response.json()).resolves.toEqual(withFiles);
   });
 
   it('accepts a few blank fields and a slightly shorter list', async () => {

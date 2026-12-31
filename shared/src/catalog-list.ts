@@ -330,7 +330,7 @@ const createErrorResponse = <Item>(
   throw error;
 };
 
-export const handleCatalogList = async <Item>(
+export const handleCatalogList = async <Item extends object>(
   c: Context<CatalogWorkerEnv>,
   options: CatalogListOptions<Item>,
 ): Promise<Response> => {

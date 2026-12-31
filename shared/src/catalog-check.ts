@@ -33,17 +33,27 @@ export class CatalogRejectedError extends Error {
   }
 }
 
-export const assertComplete = <Item>(
+const isBlank = (value: unknown): boolean => value === '' || value === null;
+
+// Some theses have no document or abstract, but never all of them.
+const hasLostField = (items: readonly object[]): boolean =>
+  Object.keys(items[0] ?? {}).some((field) =>
+    items.every((item) => isBlank(Reflect.get(item, field))),
+  );
+
+export const assertComplete = <Item extends object>(
   items: readonly Item[],
   requiredFields: ReadonlyArray<keyof Item>,
 ): void => {
   const incomplete = items.filter((item) =>
-    requiredFields.some((field) => item[field] === ''),
+    requiredFields.some((field) => isBlank(item[field])),
   ).length;
 
-  if (incomplete > items.length * MAX_INCOMPLETE_SHARE) {
+  const hasLost = hasLostField(items);
+
+  if (hasLost || incomplete > items.length * MAX_INCOMPLETE_SHARE) {
     throw new CatalogRejectedError({
-      affected: incomplete,
+      affected: hasLost ? items.length : incomplete,
       reason: 'incomplete_result',
       total: items.length,
     });

@@ -54,7 +54,7 @@ const validate = <
     return;
   });
 
-export const createCatalogApp = <Item>(
+export const createCatalogApp = <Item extends object>(
   options: CatalogAppOptions<Item>,
 ): Hono<CatalogWorkerEnv> => {
   const resolveAuth = createAuthResolver();
