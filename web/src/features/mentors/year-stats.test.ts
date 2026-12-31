@@ -6,6 +6,8 @@ import type { StatusTone } from './section';
 
 import {
   activeYearRange,
+  changeFromPreviousYear,
+  countByTone,
   countByYear,
   findPeakYear,
   niceAxisMax,
@@ -55,6 +57,46 @@ describe('countByYear', () => {
 
   it('returns no years without dated theses', () => {
     expect(countByYear([thesis('')], toneOf).years).toEqual([]);
+  });
+});
+
+describe('countByTone', () => {
+  it('counts undated theses too', () => {
+    expect(
+      countByTone(
+        [thesis('01.02.2020'), thesis(''), thesis('', 'open')],
+        toneOf,
+      ),
+    ).toMatchObject({ complete: 2, progress: 1 });
+  });
+});
+
+const changes = (...totals: number[]) => {
+  const { years } = countByYear(
+    totals.flatMap((total, index) =>
+      Array.from({ length: total }, () =>
+        thesis(`01.01.${String(2_014 + index)}`),
+      ),
+    ),
+    toneOf,
+  );
+  return years.map((_, index) => changeFromPreviousYear(years, index));
+};
+
+describe('changeFromPreviousYear', () => {
+  it('skips the first year, which the records only partly cover', () => {
+    expect(changes(20, 40, 50)).toEqual([null, null, 0.25]);
+  });
+
+  it('skips years with few theses', () => {
+    expect(changes(1, 2, 11, 4, 12, 18)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      0.5,
+    ]);
   });
 });
 

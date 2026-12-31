@@ -61,6 +61,7 @@ export const en = {
       tableCountHeader: 'Bachelor’s theses',
       topTenCount: '{shown} of {total} bachelor’s theses',
       totalThesesLabel: 'Total bachelor’s theses',
+      yearChartTitle: 'Theses by year of submission',
     },
     doctoral: {
       cardDescription:
@@ -73,6 +74,7 @@ export const en = {
       tableCountHeader: 'Doctoral dissertations',
       topTenCount: '{shown} of {total} doctoral dissertations',
       totalThesesLabel: 'Total doctoral dissertations',
+      yearChartTitle: 'Dissertations by year of defense',
     },
     masters: {
       cardDescription:
@@ -85,6 +87,7 @@ export const en = {
       tableCountHeader: 'Master’s theses',
       topTenCount: '{shown} of {total} master’s theses',
       totalThesesLabel: 'Total master’s theses',
+      yearChartTitle: 'Theses by year of presentation',
     },
   },
   sortCount: 'Count',
@@ -105,7 +108,6 @@ export const en = {
   themeLight: 'Light',
   themeSystem: 'System',
   themeToggle: 'Theme: {mode}',
-  thesesPerYear: 'Theses per year',
   thesisDetails: 'Details',
   thesisPosition: '{index} of {total}',
   title: 'Title',

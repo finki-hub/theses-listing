@@ -64,6 +64,7 @@ export const sq = {
       tableCountHeader: 'Punime diplome',
       topTenCount: '{shown} nga {total} punime diplome',
       totalThesesLabel: 'Gjithsej punime diplome',
+      yearChartTitle: 'Punime sipas vitit të paraqitjes',
     },
     doctoral: {
       cardDescription:
@@ -77,6 +78,7 @@ export const sq = {
       tableCountHeader: 'Disertacione doktorate',
       topTenCount: '{shown} nga {total} disertacione doktorate',
       totalThesesLabel: 'Gjithsej disertacione doktorate',
+      yearChartTitle: 'Disertacione sipas vitit të mbrojtjes',
     },
     masters: {
       cardDescription:
@@ -89,6 +91,7 @@ export const sq = {
       tableCountHeader: 'Punime masteri',
       topTenCount: '{shown} nga {total} punime masteri',
       totalThesesLabel: 'Gjithsej punime masteri',
+      yearChartTitle: 'Punime sipas vitit të prezantimit',
     },
   },
   sortCount: 'Numri',
@@ -111,7 +114,6 @@ export const sq = {
   themeLight: 'E çelët',
   themeSystem: 'Sipas sistemit',
   themeToggle: 'Tema: {mode}',
-  thesesPerYear: 'Punime sipas vitit',
   thesisDetails: 'Detajet',
   thesisPosition: '{index} nga {total}',
   title: 'Titulli',

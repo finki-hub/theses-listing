@@ -65,6 +65,7 @@ export const tr = {
       tableCountHeader: 'Lisans tezleri',
       topTenCount: '{total} lisans tezinden {shown} tez',
       totalThesesLabel: 'Toplam lisans tezi',
+      yearChartTitle: 'Başvuru yılına göre tezler',
     },
     doctoral: {
       cardDescription:
@@ -78,6 +79,7 @@ export const tr = {
       tableCountHeader: 'Doktora tezleri',
       topTenCount: '{total} doktora tezinden {shown} tez',
       totalThesesLabel: 'Toplam doktora tezi',
+      yearChartTitle: 'Savunma yılına göre tezler',
     },
     masters: {
       cardDescription:
@@ -91,6 +93,7 @@ export const tr = {
       tableCountHeader: 'Yüksek lisans tezleri',
       topTenCount: '{total} yüksek lisans tezinden {shown} tez',
       totalThesesLabel: 'Toplam yüksek lisans tezi',
+      yearChartTitle: 'Sunum yılına göre tezler',
     },
   },
   sortCount: 'Sayı',
@@ -113,7 +116,6 @@ export const tr = {
   themeLight: 'Açık',
   themeSystem: 'Sistem',
   themeToggle: 'Tema: {mode}',
-  thesesPerYear: 'Yıllara göre tezler',
   thesisDetails: 'Ayrıntılar',
   thesisPosition: '{index} / {total}',
   title: 'Başlık',

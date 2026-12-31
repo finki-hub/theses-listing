@@ -150,6 +150,7 @@ const DiplomaDetailsTable = (props: DiplomaDetailsTableProps) => {
       <MentorYearProfile
         diplomas={props.allDiplomas}
         mentor={props.mentor}
+        section={props.section}
       />
       {/* Card layout below md: the fixed-width columns need room to read well. */}
       <Show

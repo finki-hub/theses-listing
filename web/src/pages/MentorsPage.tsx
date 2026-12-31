@@ -25,12 +25,22 @@ import SectionSwitch from '@/features/mentors/components/SectionSwitch';
 import YearChart from '@/features/mentors/components/YearChart';
 import { useMentorsPageState } from '@/features/mentors/hooks/useMentorsPageState';
 import { useThesisDetailsHistory } from '@/features/mentors/hooks/useThesisDetailsHistory';
-import { type SectionConfig } from '@/features/mentors/section';
+import { type SectionConfig, type SectionId } from '@/features/mentors/section';
 import { useLanguage } from '@/lib/LanguageProvider';
 import { updatePageMetadata } from '@/lib/page-metadata';
 
 type MentorsPageProps = {
   readonly config: SectionConfig;
+};
+
+const usePageMetadata = (section: () => SectionId) => {
+  const { language } = useLanguage();
+  createEffect(
+    () => [language(), section()] as const,
+    ([currentLanguage, currentSection]) => {
+      updatePageMetadata(currentLanguage, currentSection, document);
+    },
+  );
 };
 
 export default function MentorsPage(props: MentorsPageProps) {
@@ -48,12 +58,7 @@ export default function MentorsPage(props: MentorsPageProps) {
 
   const thesisDetails = useThesisDetailsHistory(state);
 
-  createEffect(
-    () => [language(), props.config.id] as const,
-    ([currentLanguage, section]) => {
-      updatePageMetadata(currentLanguage, section, document);
-    },
-  );
+  usePageMetadata(() => props.config.id);
 
   return (
     <div class="min-h-screen bg-background">
@@ -88,6 +93,7 @@ export default function MentorsPage(props: MentorsPageProps) {
         <YearChart
           loading={state.diplomas.loading() && state.totalDiplomasCount() === 0}
           onSelectYear={state.setYearFilter}
+          section={props.config.id}
           selectedYear={state.yearFilter()}
           stats={state.yearStats()}
         />

@@ -10,15 +10,21 @@ import { useLanguage } from '@/lib/LanguageProvider';
 import { BREAKPOINTS } from '@/lib/media-query';
 import { readBrowserStorage, writeBrowserStorage } from '@/lib/safe-storage';
 
-import type { StatusTone } from '../section';
+import type { SectionId, StatusTone } from '../section';
 
 import { RECENT_FILTER } from '../selectors';
-import { niceAxisMax, type YearCount, type YearStats } from '../year-stats';
+import {
+  changeFromPreviousYear,
+  niceAxisMax,
+  type YearCount,
+  type YearStats,
+} from '../year-stats';
 import { toneDotClasses } from './StatusToneFilter';
 
 type YearChartProps = {
   loading: boolean;
   onSelectYear: (year: string) => void;
+  section: SectionId;
   selectedYear: string;
   stats: YearStats;
 };
@@ -47,12 +53,17 @@ const partialYearStyle = {
 };
 
 const Tooltip = (props: {
-  count: number;
   entry: YearCount;
   index: number;
-  previous: undefined | YearCount;
+  years: readonly YearCount[];
 }) => {
   const { language, t } = useLanguage();
+  // Not for the current year: a partial count against a full year would read
+  // as a drop.
+  const change = () =>
+    props.entry.year === currentYear
+      ? null
+      : changeFromPreviousYear(props.years, props.index);
   const labels = (): Record<StatusTone, string> => ({
     cancelled: t().statusCancelled,
     complete: t().statusComplete,
@@ -62,10 +73,12 @@ const Tooltip = (props: {
   // Beside the bar at the top of the plot, so it never covers the bar or
   // leaves the card; on the side with more room.
   const position = () =>
-    props.index < props.count / 2
-      ? { left: `calc(${((props.index + 1) / props.count) * 100}% + 0.25rem)` }
+    props.index < props.years.length / 2
+      ? {
+          left: `calc(${((props.index + 1) / props.years.length) * 100}% + 0.25rem)`,
+        }
       : {
-          right: `calc(${((props.count - props.index) / props.count) * 100}% + 0.25rem)`,
+          right: `calc(${((props.years.length - props.index) / props.years.length) * 100}% + 0.25rem)`,
         };
 
   return (
@@ -81,32 +94,17 @@ const Tooltip = (props: {
       <div class="text-base font-semibold tabular-nums">
         {formatNumber(props.entry.total, language())}
       </div>
-      {/* Not for the current year: a partial count against a full year
-          would read as a drop. */}
-      <Show
-        when={
-          props.entry.year !== currentYear &&
-          props.previous !== undefined &&
-          props.previous.total > 0 &&
-          props.previous
-        }
-      >
-        {(previous) => (
-          <div class="text-muted-foreground tabular-nums">
-            {interpolate(t().yearChange, {
-              change: formatNumber(
-                props.entry.total / previous().total - 1,
-                language(),
-                {
-                  maximumFractionDigits: 0,
-                  signDisplay: 'exceptZero',
-                  style: 'percent',
-                },
-              ),
-              year: previous().year,
-            })}
-          </div>
-        )}
+      <Show when={change() !== null}>
+        <div class="text-muted-foreground tabular-nums">
+          {interpolate(t().yearChange, {
+            change: formatNumber(change() ?? 0, language(), {
+              maximumFractionDigits: 0,
+              signDisplay: 'exceptZero',
+              style: 'percent',
+            }),
+            year: props.years[props.index - 1]?.year ?? '',
+          })}
+        </div>
       </Show>
       <div class="mb-1" />
       <For each={TONES.filter((tone) => props.entry.byTone[tone] > 0)}>
@@ -212,10 +210,9 @@ const Plot = (props: YearChartProps) => {
               <Show when={props.stats.years[index()]}>
                 {(entry) => (
                   <Tooltip
-                    count={count()}
                     entry={entry()}
                     index={index()}
-                    previous={props.stats.years[index() - 1]}
+                    years={props.stats.years}
                   />
                 )}
               </Show>
@@ -268,7 +265,9 @@ const YearChart = (props: YearChartProps) => {
           }}
           type="button"
         >
-          <span class="text-sm font-semibold">{t().thesesPerYear}</span>
+          <span class="text-sm font-semibold">
+            {t().sections[props.section].yearChartTitle}
+          </span>
           <ChevronDown
             aria-hidden="true"
             class={cn(

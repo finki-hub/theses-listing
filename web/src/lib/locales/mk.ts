@@ -65,6 +65,7 @@ export const mk = {
       tableCountHeader: 'Дипломски трудови',
       topTenCount: '{shown} од {total} дипломски трудови',
       totalThesesLabel: 'Вкупно дипломски',
+      yearChartTitle: 'Трудови по година на пријавување',
     },
     doctoral: {
       cardDescription:
@@ -78,6 +79,7 @@ export const mk = {
       tableCountHeader: 'Докторски дисертации',
       topTenCount: '{shown} од {total} докторски дисертации',
       totalThesesLabel: 'Вкупно докторски',
+      yearChartTitle: 'Дисертации по година на одбрана',
     },
     masters: {
       cardDescription:
@@ -91,6 +93,7 @@ export const mk = {
       tableCountHeader: 'Магистерски трудови',
       topTenCount: '{shown} од {total} магистерски трудови',
       totalThesesLabel: 'Вкупно магистерски',
+      yearChartTitle: 'Трудови по година на презентирање',
     },
   },
   sortCount: 'Број',
@@ -112,7 +115,6 @@ export const mk = {
   themeLight: 'Светла',
   themeSystem: 'Системска',
   themeToggle: 'Тема: {mode}',
-  thesesPerYear: 'Трудови по година',
   thesisDetails: 'Детали',
   thesisPosition: '{index} од {total}',
   title: 'Наслов',
