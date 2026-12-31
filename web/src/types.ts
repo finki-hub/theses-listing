@@ -22,6 +22,8 @@ export const masterThesisSchema = z.object({
   dateOfPresentation: z.string(),
   description: z.string(),
   fileId: z.string().nullable(),
+  // The student's index number, found by name where FINKI gives none.
+  matchedIndex: z.string().optional(),
   member: z.string(),
   mentor: z.string(),
   president: z.string(),

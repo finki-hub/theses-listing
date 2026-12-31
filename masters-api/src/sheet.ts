@@ -226,12 +226,12 @@ const WORD = /[\p{Letter}\p{Number}]+/gu;
 
 // A student's name as a set of words, so "Петров Марко" (the thesis system,
 // after the index) and "Марко Петров" (the sheet) are one person.
-const nameKey = (student: string): string =>
+export const nameKey = (student: string): string =>
   (student.replace(STUDENT_INDEX, '').toLocaleLowerCase('mk').match(WORD) ?? [])
     .toSorted()
     .join(' ');
 
-const titleKey = (title: string): string =>
+export const titleKey = (title: string): string =>
   (title.toLocaleLowerCase('mk').match(WORD) ?? []).join(' ');
 
 const duplicateKey = (thesis: MasterThesis): string =>

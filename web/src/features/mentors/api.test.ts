@@ -6,6 +6,7 @@ import {
   DOCTORAL_STATUS,
   fetchDiplomas,
   fetchDoctoralDissertations,
+  fetchMasterTheses,
 } from './api';
 
 const DIPLOMA: Diploma = {
@@ -50,6 +51,45 @@ describe('catalog API metadata', () => {
       stale: true,
       updatedAt: '2026-09-10T08:30:00.000Z',
     });
+  });
+});
+
+describe('fetchMasterTheses', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows a matched index number like one FINKI gives', async () => {
+    const thesis = {
+      dateOfPresentation: '',
+      description: '',
+      fileId: null,
+      member: '',
+      mentor: 'Mentor',
+      president: '',
+      status: '',
+      title: 'Title',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          Response.json([
+            { ...thesis, matchedIndex: '199001', student: 'Matched' },
+            { ...thesis, student: '209002 - Listed' },
+            { ...thesis, student: 'Unknown' },
+          ]),
+        ),
+      ),
+    );
+
+    const { items } = await fetchMasterTheses();
+
+    expect(items.map(({ student }) => student)).toEqual([
+      '199001 - Matched',
+      '209002 - Listed',
+      'Unknown',
+    ]);
   });
 });
 

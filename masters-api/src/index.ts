@@ -12,6 +12,7 @@ import {
   PAGE_SIZE,
 } from '@/fetch.js';
 
+import { fetchMatchedIndexes, withMatchedIndex } from './matched-indexes.js';
 import { fetchSheetTheses, mergeTheses } from './sheet.js';
 import { withStudentIndex } from './student-indexes.js';
 import { parseMasterTheses } from './utils.js';
@@ -62,12 +63,17 @@ const fetchAllWithSheet = async (
   auth: AuthManager,
   signal: AbortSignal,
 ): Promise<MasterThesis[]> => {
-  const [system, sheet] = await Promise.all([
+  const [system, sheet, matchedIndexes] = await Promise.all([
     fetchAllMasterTheses(auth, signal),
     fetchSheetTheses(signal),
+    fetchMatchedIndexes(signal),
   ]);
 
-  return system.length === 0 ? [] : mergeTheses(system, sheet);
+  return system.length === 0
+    ? []
+    : mergeTheses(system, sheet).map((thesis) =>
+        withMatchedIndex(thesis, matchedIndexes),
+      );
 };
 
 const app = createCatalogApp({
