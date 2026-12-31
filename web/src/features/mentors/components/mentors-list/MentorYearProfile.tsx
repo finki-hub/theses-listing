@@ -141,9 +141,16 @@ const MentorYearProfile = (props: {
                   </span>
                 )}
               </Show>
+              <Show when={current().undated > 0}>
+                <span>
+                  {interpolate(t().yearUndated, {
+                    count: formatNumber(current().undated, language()),
+                  })}
+                </span>
+              </Show>
             </div>
 
-            <Show when={years().length > 1}>
+            <Show when={years().length > 1 && range() !== null}>
               <div class="flex shrink-0 items-end gap-1.5 text-[0.625rem] text-muted-foreground tabular-nums">
                 <span aria-hidden="true">{years().at(0)?.year}</span>
                 <svg

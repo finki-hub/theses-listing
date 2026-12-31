@@ -19,6 +19,7 @@ const DOCTORAL_TAB = 'Doctoral dissertations';
 
 const EXPANDED_MENTOR_URL = /mentor=Ana\+Petrovska/u;
 const IN_PROGRESS_CHIP = /^In progress ?\d/u;
+const THREE_IN_PROGRESS = /In progress\s*3/u;
 const ABSTRACT_SEARCH_URL = /q=study&abstracts=1/u;
 const SEARCH_URL = /q=lossless/u;
 const CANCELLED_CHIP = /Cancelled/u;
@@ -229,6 +230,39 @@ test('shows the per-year chart for master’s theses', async ({ page }) => {
 
   await page.getByRole('button', { exact: true, name: '2025: 1' }).click();
   await expect(page).toHaveURL(MASTERS_YEAR_URL);
+});
+
+test('counts theses without a date in a mentor’s profile', async ({ page }) => {
+  const [thesis] = masters;
+  if (!thesis) throw new Error('The masters fixture is empty');
+  const mentor = 'Mentor One';
+  const undated = { ...thesis, dateOfPresentation: '' };
+  await mockCatalogs(page, {
+    masters: [
+      { ...thesis, dateOfPresentation: '11.11.2026', mentor },
+      { ...thesis, dateOfPresentation: '20.06.2025', mentor },
+      { ...undated, mentor },
+      { ...undated, mentor: 'Mentor Two' },
+    ],
+  });
+  await page.goto('/masters');
+
+  const bars = page.getByRole('img', {
+    name: 'Theses by year of presentation',
+  });
+  const profile = page.getByText('All theses:').locator('..');
+
+  await mentorButton(page, mentor).click();
+  await expect(profile).toContainText('All theses: 3');
+  await expect(profile).toContainText(THREE_IN_PROGRESS);
+  await expect(profile).toContainText('Without a date: 1');
+  await expect(bars).toBeVisible();
+  await mentorButton(page, mentor).click();
+
+  // Nothing to draw without a single date.
+  await mentorButton(page, 'Mentor Two').click();
+  await expect(profile).toContainText('Without a date: 1');
+  await expect(bars).toHaveCount(0);
 });
 
 test('recovers from a failed load with Try again', async ({ page }) => {
