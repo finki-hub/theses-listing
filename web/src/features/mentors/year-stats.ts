@@ -27,6 +27,16 @@ const emptyToneCounts = (): ToneCounts => ({
   unknown: 0,
 });
 
+// Every thesis by its state, dated or not.
+export const countByTone = (
+  diplomas: readonly Diploma[],
+  getStatusTone: (status: string) => StatusTone,
+): ToneCounts => {
+  const counts = emptyToneCounts();
+  for (const { status } of diplomas) counts[getStatusTone(status)] += 1;
+  return counts;
+};
+
 export const countByYear = (
   diplomas: readonly Diploma[],
   getStatusTone: (status: string) => StatusTone,
@@ -65,6 +75,22 @@ export const countByYear = (
   }
 
   return { undated, years };
+};
+
+// Below this, one or two theses swing the percentage.
+const MIN_COMPARED = 10;
+
+// The change from the year before, as a fraction, where it says something: the
+// first year is skipped because the records start partway through it.
+export const changeFromPreviousYear = (
+  years: readonly YearCount[],
+  index: number,
+): null | number => {
+  const total = years[index]?.total ?? 0;
+  const previous = years[index - 1]?.total ?? 0;
+  return index < 2 || Math.min(total, previous) < MIN_COMPARED
+    ? null
+    : total / previous - 1;
 };
 
 // The busiest year; the earliest wins a tie.

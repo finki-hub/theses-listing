@@ -16,9 +16,14 @@ import { formatNumber } from '@/lib/format';
 import { interpolate } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageProvider';
 
-import type { StatusTone } from '../../section';
+import type { SectionId, StatusTone } from '../../section';
 
-import { activeYearRange, countByYear, findPeakYear } from '../../year-stats';
+import {
+  activeYearRange,
+  countByTone,
+  countByYear,
+  findPeakYear,
+} from '../../year-stats';
 import { toneDotClasses } from '../StatusToneFilter';
 
 type YearProfileContextValue = {
@@ -57,6 +62,7 @@ const TONES: StatusTone[] = ['complete', 'progress', 'cancelled'];
 const MentorYearProfile = (props: {
   diplomas: readonly Diploma[];
   mentor: string;
+  section: SectionId;
 }) => {
   const { language, t } = useLanguage();
   const context = useContext(YearProfileContext);
@@ -64,20 +70,9 @@ const MentorYearProfile = (props: {
   const stats = createMemo(() =>
     countByYear(props.diplomas, context.getStatusTone, context.years()),
   );
-  const byTone = createMemo(() => {
-    const totals: Record<StatusTone, number> = {
-      cancelled: 0,
-      complete: 0,
-      progress: 0,
-      unknown: 0,
-    };
-    const years = stats().years;
-    for (const entry of years) {
-      for (const tone of TONES) totals[tone] += entry.byTone[tone];
-    }
-
-    return totals;
-  });
+  const byTone = createMemo(() =>
+    countByTone(props.diplomas, context.getStatusTone),
+  );
   const labels = (): Record<StatusTone, string> => ({
     cancelled: t().statusCancelled,
     complete: t().statusComplete,
@@ -152,7 +147,7 @@ const MentorYearProfile = (props: {
               <div class="flex shrink-0 items-end gap-1.5 text-[0.625rem] text-muted-foreground tabular-nums">
                 <span aria-hidden="true">{years().at(0)?.year}</span>
                 <svg
-                  aria-label={`${t().thesesPerYear}: ${summary()}`}
+                  aria-label={`${t().sections[props.section].yearChartTitle}: ${summary()}`}
                   class="text-primary"
                   height={HEIGHT}
                   role="img"

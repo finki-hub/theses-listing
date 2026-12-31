@@ -219,7 +219,9 @@ test('shows the per-year chart for master’s theses', async ({ page }) => {
   });
   await page.goto('/masters');
 
-  const chart = page.getByRole('button', { name: 'Theses per year' });
+  const chart = page.getByRole('button', {
+    name: 'Theses by year of presentation',
+  });
   await expect(chart).toBeVisible();
   if ((await chart.getAttribute('aria-expanded')) === 'false') {
     await chart.click();
@@ -269,17 +271,24 @@ test('keeps navigation in reach in a long list', async ({ isMobile, page }) => {
 test('filters by a year from the chart and profiles a mentor', async ({
   page,
 }) => {
-  await mockCatalogs(page, { diplomas: createLongCatalog(10) });
+  await mockCatalogs(page, { diplomas: createLongCatalog(50) });
   await page.goto('/');
 
-  const chartToggle = page.getByRole('button', { name: 'Theses per year' });
+  const chartToggle = page.getByRole('button', {
+    name: 'Theses by year of submission',
+  });
   // Phones start with the chart collapsed.
   if ((await chartToggle.getAttribute('aria-expanded')) === 'false')
     await chartToggle.click();
 
-  const bar = page.getByRole('button', { name: '2019: 2' });
+  await page.getByRole('button', { name: '2020: 10' }).hover();
+  await expect(page.getByText('0% vs 2019')).toBeVisible();
+  // The records start partway through the first year, so the next one is not
+  // compared with it.
+  const bar = page.getByRole('button', { name: '2019: 10' });
   await bar.hover();
-  await expect(page.getByText('0% vs 2018')).toBeVisible();
+  await expect(page.getByText('0% vs 2019')).toHaveCount(0);
+  await expect(page.getByText('vs 2018')).toHaveCount(0);
   await bar.click();
 
   await expect(bar).toHaveAttribute('aria-pressed', 'true');
