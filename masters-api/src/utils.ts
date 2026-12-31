@@ -122,7 +122,7 @@ const spanTexts = (html: string): string[] =>
 
 // The student comes as a name, or as "<span>index</span> · <span>name</span>",
 // which the API serves as "index - name". The site stopped listing the index
-// in December 2026.
+// in December 2026; student-indexes.ts keeps the ones it had listed.
 const toStudent = (html: string): string => {
   const [index, name] = spanTexts(html);
 

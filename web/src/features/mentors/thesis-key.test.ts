@@ -47,6 +47,20 @@ describe('thesis keys', () => {
     );
   });
 
+  it('finds a thesis by a link made without the index number', () => {
+    const indexed = { ...thesis, student: '209001 - Иван Стојанов' };
+    const key = getThesisKey(thesis);
+
+    expect(getThesisKey(indexed)).not.toBe(key);
+    expect(findThesisByKey([toDiploma(indexed)], key)?.student).toBe(
+      indexed.student,
+    );
+    // A thesis with exactly this key comes first.
+    expect(
+      findThesisByKey([indexed, thesis].map(toDiploma), key)?.student,
+    ).toBe(thesis.student);
+  });
+
   it('tells theses apart by student, title and mentor', () => {
     const key = getThesisKey(thesis);
 
