@@ -220,7 +220,10 @@ const WARM_BATCH = 50;
 
 // Normalizing every abstract at once would freeze a phone for seconds, so do it
 // ahead of time in short batches. Returns a function that stops it.
-export const warmSearchCache = (values: readonly string[]) => {
+export const warmSearchCache = (
+  values: readonly string[],
+  onDone: () => void,
+) => {
   let index = 0;
   let timer: ReturnType<typeof setTimeout>;
   const runBatch = () => {
@@ -231,6 +234,7 @@ export const warmSearchCache = (values: readonly string[]) => {
 
     index += WARM_BATCH;
     if (index < values.length) timer = setTimeout(runBatch, 0);
+    else onDone();
   };
 
   timer = setTimeout(runBatch, 0);

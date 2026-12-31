@@ -227,16 +227,32 @@ const createThesisSelection = (options: {
 };
 
 // Once someone searches, get the abstracts ready in case they include them.
-const prepareAbstractSearch = (
-  diplomas: Accessor<Diploma[] | undefined>,
-  search: Accessor<string>,
-) => {
-  const isSearching = createMemo(() => search().trim().length > 0);
+// Until then an abstract search shows the other matches.
+const createAbstractSearch = (options: {
+  diplomas: Accessor<Diploma[] | undefined>;
+  initial: boolean;
+  search: Accessor<string>;
+}) => {
+  const [searchAbstracts, setSearchAbstracts] = createSignal(options.initial);
+  const [ready, setReady] = createSignal(false);
+  const isSearching = createMemo(() => options.search().trim().length > 0);
   createEffect(
-    () => (isSearching() ? diplomas() : undefined),
+    () => (isSearching() ? options.diplomas() : undefined),
     (items) =>
-      items && warmSearchCache(items.map((diploma) => diploma.description)),
+      items &&
+      warmSearchCache(
+        items.map((diploma) => diploma.description),
+        () => {
+          setReady(true);
+        },
+      ),
   );
+  return {
+    abstractsPending: () => searchAbstracts() && isSearching() && !ready(),
+    includeAbstracts: () => searchAbstracts() && ready(),
+    searchAbstracts,
+    setSearchAbstracts,
+  };
 };
 
 const createSort = (
@@ -275,9 +291,11 @@ export const useMentorsPageState = (
       setLoadError,
     });
   const [search, setSearch] = createSignal(initialState.search);
-  const [searchAbstracts, setSearchAbstracts] = createSignal(
-    initialState.searchAbstracts,
-  );
+  const abstracts = createAbstractSearch({
+    diplomas,
+    initial: initialState.searchAbstracts,
+    search,
+  });
   const [statusFilter, setStatusFilter] = createSignal(
     initialState.statusFilter,
   );
@@ -288,13 +306,12 @@ export const useMentorsPageState = (
     return data ? aggregateByMentor(data) : [];
   });
   const getStatusTone = createStatusToneResolver(config);
-  prepareAbstractSearch(diplomas, search);
   const filteredSummaries = createMemo(() =>
     buildFilteredSummaries({
       getStatusTone,
       language: sortField() === 'mentor' ? language() : 'mk',
       query: search(),
-      searchAbstracts: searchAbstracts(),
+      searchAbstracts: abstracts.includeAbstracts(),
       section: config.id,
       selectedStatus: statusFilter(),
       selectedYear: yearFilter(),
@@ -318,7 +335,7 @@ export const useMentorsPageState = (
       buildFilteredSummaries({
         getStatusTone,
         query: search(),
-        searchAbstracts: searchAbstracts(),
+        searchAbstracts: abstracts.includeAbstracts(),
         section: config.id,
         selectedStatus: '',
         selectedYear: yearFilter(),
@@ -364,17 +381,18 @@ export const useMentorsPageState = (
     filters: JSON.stringify([
       statusFilter(),
       yearFilter(),
-      ...(searchAbstracts() ? ['abstracts'] : []),
+      ...(abstracts.searchAbstracts() ? ['abstracts'] : []),
     ]),
     query: search(),
     sort: JSON.stringify([sortField(), sortDirection()]),
   });
+  const isSettled = () => !diplomas.loading() && loadError() === null;
   const searchAnalytics = createSearchAnalytics({
     active: () => search().trim().length > 0,
     autoExpandedCount: () => countAutoExpandable(filteredSummaries()),
     count: () => filteredSummaries().length,
     intent: searchIntent,
-    ready: () => !diplomas.loading() && loadError() === null,
+    ready: () => isSettled() && !abstracts.abstractsPending(),
     section: config.id,
   });
 
@@ -396,7 +414,7 @@ export const useMentorsPageState = (
     () => ({
       expandedMentors: manualExpanded(),
       search: search(),
-      searchAbstracts: searchAbstracts(),
+      searchAbstracts: abstracts.searchAbstracts(),
       sortDirection: sortDirection(),
       sortField: sortField(),
       statusFilter: statusFilter(),
@@ -408,9 +426,6 @@ export const useMentorsPageState = (
     },
   );
 
-  const getStatusInfo = (status: string) =>
-    getSectionStatusInfo(config, status);
-
   const clearFilters = () => {
     setSearch('');
     setStatusFilter('');
@@ -418,6 +433,7 @@ export const useMentorsPageState = (
   };
 
   return {
+    ...abstracts,
     ...thesis,
     clearFilters,
     committeeCounts,
@@ -427,7 +443,7 @@ export const useMentorsPageState = (
     filteredSummaries,
     getCountShare,
     getSearchAttemptId: searchAnalytics.getSearchAttemptId,
-    getStatusInfo,
+    getStatusInfo: (status: string) => getSectionStatusInfo(config, status),
     getStatusTone,
     handleSort,
     hasActiveFilters,
@@ -438,9 +454,7 @@ export const useMentorsPageState = (
     medianDiplomas,
     refetchDiplomas,
     search,
-    searchAbstracts,
     setSearch,
-    setSearchAbstracts,
     setStatusFilter,
     setYearFilter,
     sortDirection,

@@ -101,6 +101,7 @@ export default function MentorsPage(props: MentorsPageProps) {
           </CardHeader>
           <CardContent class="px-4 pb-6 sm:px-6">
             <MentorsToolbar
+              abstractsPending={state.abstractsPending()}
               filteredDiplomasCount={state.filteredDiplomasCount()}
               filteredMentorsCount={state.filteredSummaries().length}
               hasActiveFilters={state.hasActiveFilters()}
@@ -181,7 +182,10 @@ export default function MentorsPage(props: MentorsPageProps) {
                 (!state.diplomas.loading() || state.totalDiplomasCount() > 0)
               }
             >
-              <SearchQueryProvider query={state.search()}>
+              <SearchQueryProvider
+                abstracts={state.includeAbstracts()}
+                query={state.search()}
+              >
                 <YearProfileProvider
                   committeeCounts={state.committeeCounts()}
                   getStatusTone={state.getStatusTone}
@@ -189,6 +193,7 @@ export default function MentorsPage(props: MentorsPageProps) {
                 >
                   <ThesisDetailsContext value={thesisDetails.open}>
                     <MentorsList
+                      abstractsPending={state.abstractsPending()}
                       filteredSummaries={state.filteredSummaries()}
                       getCountShare={state.getCountShare}
                       getFileUrl={props.config.getFileUrl}

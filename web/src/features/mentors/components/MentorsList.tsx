@@ -1,3 +1,4 @@
+import { LoaderCircle } from '@lucide/solid';
 import { dynamic, type JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 
@@ -19,14 +20,26 @@ import MentorTableHeader from './mentors-list/MentorTableHeader';
 import MobileSortControls from './mentors-list/MobileSortControls';
 
 const EmptyState = (props: {
+  // No "no results" while abstracts may still match.
+  abstractsPending: boolean;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
 }) => {
   const { t } = useLanguage();
   return (
     <div class="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      <p class="text-sm font-medium">{t().noResults}</p>
-      <Show when={props.hasActiveFilters}>
+      <Show
+        fallback={
+          <LoaderCircle
+            aria-hidden="true"
+            class="size-5 animate-spin text-muted-foreground"
+          />
+        }
+        when={!props.abstractsPending}
+      >
+        <p class="text-sm font-medium">{t().noResults}</p>
+      </Show>
+      <Show when={props.hasActiveFilters && !props.abstractsPending}>
         <p class="text-sm text-muted-foreground">{t().noResultsHint}</p>
         <Button
           onClick={() => {
@@ -97,6 +110,7 @@ const MentorsList = (props: MentorsListProps) => {
               fallback={
                 <div class="rounded-md border border-dashed">
                   <EmptyState
+                    abstractsPending={props.abstractsPending}
                     hasActiveFilters={props.hasActiveFilters}
                     onClearFilters={props.onClearFilters}
                   />
@@ -138,6 +152,7 @@ const MentorsList = (props: MentorsListProps) => {
                     )}
                   >
                     <EmptyState
+                      abstractsPending={props.abstractsPending}
                       hasActiveFilters={props.hasActiveFilters}
                       onClearFilters={props.onClearFilters}
                     />

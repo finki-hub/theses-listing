@@ -14,7 +14,10 @@ import {
   matchesNormalizedSearch,
   normalizeSearchText,
 } from '../../utils';
-import HighlightedText, { useSearchQuery } from '../HighlightedText';
+import HighlightedText, {
+  useSearchAbstracts,
+  useSearchQuery,
+} from '../HighlightedText';
 
 type ThesisExtrasProps = {
   diploma: Diploma;
@@ -27,6 +30,7 @@ type ThesisExtrasProps = {
 const HiddenMatch = (props: { diploma: Diploma; section: SectionId }) => {
   const { t } = useLanguage();
   const query = useSearchQuery();
+  const abstracts = useSearchAbstracts();
   const match = createMemo(() => {
     const normalized = normalizeSearchText(query());
     const { description, englishTitle, title } = props.diploma;
@@ -34,7 +38,10 @@ const HiddenMatch = (props: { diploma: Diploma; section: SectionId }) => {
       return null;
     if (englishTitle && matchesNormalizedSearch(englishTitle, normalized))
       return { isAbstract: false, text: englishTitle };
-    if (matchesThesisFields(props.diploma, props.section, normalized))
+    if (
+      !abstracts() ||
+      matchesThesisFields(props.diploma, props.section, normalized)
+    )
       return null;
 
     const excerpt = findExcerpt(description, query());

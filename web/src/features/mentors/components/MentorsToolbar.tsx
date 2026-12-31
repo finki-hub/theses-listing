@@ -1,4 +1,4 @@
-import { FilterX } from '@lucide/solid';
+import { FilterX, LoaderCircle } from '@lucide/solid';
 import { createUniqueId, For, Show } from 'solid-js';
 
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,7 @@ import MentorsSearchInput from './MentorsSearchInput';
 import StatusToneFilter from './StatusToneFilter';
 
 type MentorsToolbarProps = {
+  abstractsPending: boolean;
   filteredDiplomasCount: number;
   filteredMentorsCount: number;
   hasActiveFilters: boolean;
@@ -152,7 +153,7 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
         </div>
       </div>
 
-      <div class="mt-3 flex flex-col gap-3 sm:flex-row-reverse sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-4">
+      <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
         <label class="inline-flex cursor-pointer items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground sm:self-auto">
           <input
             checked={props.searchAbstracts}
@@ -163,6 +164,12 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
             type="checkbox"
           />
           {t().searchAbstracts}
+          <Show when={props.abstractsPending}>
+            <LoaderCircle
+              aria-hidden="true"
+              class="size-4 animate-spin"
+            />
+          </Show>
         </label>
         <Show when={tracksProgress(props.section)}>
           <StatusToneFilter

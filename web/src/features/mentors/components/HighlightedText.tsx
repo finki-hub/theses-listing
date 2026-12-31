@@ -13,15 +13,23 @@ import { findHighlightRanges } from '../highlight';
 
 const SearchQueryContext = createContext<Accessor<string>>(() => '');
 
+const SearchAbstractsContext = createContext<Accessor<boolean>>(() => false);
+
 export const useSearchQuery = () => useContext(SearchQueryContext);
 
+export const useSearchAbstracts = () => useContext(SearchAbstractsContext);
+
 export const SearchQueryProvider = (props: {
+  abstracts: boolean;
   children: JSX.Element;
   query: string;
 }) => {
+  const abstracts = createMemo(() => props.abstracts);
   const query = createMemo(() => props.query);
   return (
-    <SearchQueryContext value={query}>{props.children}</SearchQueryContext>
+    <SearchAbstractsContext value={abstracts}>
+      <SearchQueryContext value={query}>{props.children}</SearchQueryContext>
+    </SearchAbstractsContext>
   );
 };
 
