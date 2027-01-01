@@ -61,6 +61,34 @@ const createStaleCacheKey = (cacheKey: string): string => {
   return staleUrl.href;
 };
 
+// After a failed refresh, the last good copy is served at once for this long:
+// waiting for an upstream that hangs would hold up every visitor.
+const RETRY_AFTER_SECONDS = 120;
+
+const createFailureKey = (cacheKey: string): string => {
+  const failureUrl = new URL(cacheKey);
+
+  failureUrl.searchParams.set('__catalog_failed', '1');
+
+  return failureUrl.href;
+};
+
+const rememberFailure = (
+  c: Context<CatalogWorkerEnv>,
+  cacheKey: string,
+): void => {
+  c.executionCtx.waitUntil(
+    caches.default.put(
+      createFailureKey(cacheKey),
+      new Response('failed', {
+        headers: {
+          'Cache-Control': `public, max-age=${String(RETRY_AFTER_SECONDS)}`,
+        },
+      }),
+    ),
+  );
+};
+
 // One copy for every data center, unlike the edge cache, and it never expires.
 // A copy younger than this is not rewritten, to stay far below KV's write limit.
 const KV_REFRESH_MS = 6 * 60 * 60 * 1_000;
@@ -346,6 +374,24 @@ export const handleCatalogList = async <Item extends object>(
   const staleCacheKey = createStaleCacheKey(options.cacheKey);
   const startedAt = Date.now();
 
+  if (await cache.match(createFailureKey(options.cacheKey))) {
+    const lastGood = await lastGoodResponse(c, options.cacheKey, staleCacheKey);
+
+    if (lastGood) {
+      const reason = 'recent_failure';
+
+      c.set('catalog', { cacheHit: true, fallbackReason: reason, stale: true });
+
+      return createStaleResponse({
+        cachedResponse: lastGood,
+        durationMs: Date.now() - startedAt,
+        reason,
+        route: options.listPath,
+        service: options.analytics.service,
+      });
+    }
+  }
+
   try {
     const items = await fetchItemsWithDeadline(options, c.get('auth'));
 
@@ -368,6 +414,7 @@ export const handleCatalogList = async <Item extends object>(
       );
 
       if (staleResponse) {
+        rememberFailure(c, options.cacheKey);
         c.set('catalog', {
           cacheHit: true,
           fallbackReason: 'empty_result',
@@ -437,6 +484,8 @@ export const handleCatalogList = async <Item extends object>(
 
     if (staleResponse) {
       const reason = getErrorReason(error);
+
+      rememberFailure(c, options.cacheKey);
 
       c.set('catalog', { cacheHit: true, fallbackReason: reason, stale: true });
 

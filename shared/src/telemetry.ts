@@ -37,6 +37,7 @@ const CLIENT_KIND_VALUES = new Set<string>(CLIENT_KINDS);
 const FALLBACK_REASONS = new Set([
   'empty_result',
   'incomplete_result',
+  'recent_failure',
   'shrunken_result',
   'upstream_auth',
   'upstream_failure',
