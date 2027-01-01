@@ -37,8 +37,12 @@ const getCatalogMetadata = (
   };
 };
 
+// Browsers may keep a list for hours, so ask each time whether it is still the
+// newest. When it is, the answer is short and the saved list is used.
+const RECHECK: RequestInit = { cache: 'no-cache' };
+
 export const fetchDiplomas = async (): Promise<CatalogResult> => {
-  const response = await fetch(DIPLOMAS_SHORT_LIST_URL);
+  const response = await fetch(DIPLOMAS_SHORT_LIST_URL, RECHECK);
   if (!response.ok) {
     throw new Error('Failed to fetch diplomas');
   }
@@ -76,7 +80,7 @@ export const fetchDiplomaAbstracts = async ({
 // Master theses are normalized into the Diploma shape so the rest of the app
 // works with a single type.
 export const fetchMasterTheses = async (): Promise<CatalogResult> => {
-  const response = await fetch(MASTERS_LIST_URL);
+  const response = await fetch(MASTERS_LIST_URL, RECHECK);
   if (!response.ok) {
     throw new Error('Failed to fetch master theses');
   }

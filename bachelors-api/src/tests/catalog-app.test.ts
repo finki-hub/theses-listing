@@ -73,6 +73,23 @@ const waitForAbort = (
     );
   });
 
+const ask = async (
+  app: ReturnType<typeof createTestApp>,
+  headers: Record<string, string> = {},
+) => {
+  const tasks: Array<Promise<unknown>> = [];
+  const response = await app.request(CACHE_KEY, { headers }, ENV, {
+    passThroughOnException: () => {},
+    props: {},
+    waitUntil: (promise: Promise<unknown>) => {
+      tasks.push(promise);
+    },
+  });
+  await Promise.all(tasks);
+
+  return response;
+};
+
 describe('catalog list resilience', () => {
   let cache: MemoryCache;
 
@@ -121,7 +138,7 @@ describe('catalog list resilience', () => {
     );
 
     // When
-    const response = await app.request(CACHE_KEY, undefined, ENV);
+    const response = await ask(app);
 
     // Then
     expect(response.status).toBe(200);
@@ -530,5 +547,86 @@ describe('catalog list without abstracts', () => {
 
     expect(failed.status).toBe(502);
     expect(unknown.status).toBe(400);
+  });
+});
+
+describe('catalog list asked for again', () => {
+  beforeEach(() => {
+    vi.stubGlobal('caches', { default: new MemoryCache() });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('answers briefly while the list is the same', async () => {
+    const app = createTestApp(() => Promise.resolve([{ title: 'Diploma' }]));
+    const first = await ask(app);
+    const etag = first.headers.get('ETag') ?? '';
+
+    const same = await ask(app, { 'If-None-Match': etag });
+    const other = await ask(app, { 'If-None-Match': 'W/"older"' });
+
+    expect(etag).not.toBe('');
+    expect(same.status).toBe(304);
+    expect(same.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    await expect(same.text()).resolves.toBe('');
+    expect(other.status).toBe(200);
+    await expect(other.json()).resolves.toEqual([{ title: 'Diploma' }]);
+  });
+
+  it('sends a retained list whole, so that the page can say it is old', async () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
+    const updatedAt = '2026-09-10T08:30:00.000Z';
+    const cache = new MemoryCache();
+    cache.seed(
+      STALE_CACHE_KEY,
+      Response.json([{ title: 'Old' }], {
+        headers: { [UPDATED_AT_HEADER]: updatedAt },
+      }),
+    );
+    vi.stubGlobal('caches', { default: cache });
+    const app = createTestApp(() => {
+      throw new CatalogUpstreamResponseError(503);
+    });
+
+    const response = await ask(app, { 'If-None-Match': `W/"${updatedAt}"` });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
+  });
+
+  it('does not wait for the upstream again right after it failed', async () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
+    const cache = new MemoryCache();
+    cache.seed(STALE_CACHE_KEY, Response.json([{ title: 'Old' }]));
+    vi.stubGlobal('caches', { default: cache });
+    const fetchItems = vi.fn(waitForAbort);
+    const app = createTestApp(fetchItems);
+
+    await ask(app);
+    const second = await ask(app);
+
+    expect(fetchItems).toHaveBeenCalledTimes(1);
+    expect(second.headers.get(STALE_HEADER)).toBe('true');
+    await expect(second.json()).resolves.toEqual([{ title: 'Old' }]);
+    const marker = await cache.match(`${CACHE_KEY}?__catalog_failed=1`);
+    expect(marker?.headers.get('Cache-Control')).toBe('public, max-age=120');
+  });
+
+  it('keeps asking the upstream after a failure when there is no good copy', async () => {
+    vi.spyOn(console, 'error').mockReturnValue();
+    const fetchItems = vi
+      .fn<() => Promise<readonly DiplomaFixture[]>>()
+      .mockRejectedValueOnce(new CatalogUpstreamResponseError(503))
+      .mockResolvedValue([{ title: 'Fresh' }]);
+    const app = createTestApp(fetchItems);
+
+    const failed = await ask(app);
+    const recovered = await ask(app);
+
+    expect(failed.status).toBe(502);
+    expect(recovered.status).toBe(200);
   });
 });

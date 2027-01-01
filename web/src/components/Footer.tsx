@@ -61,7 +61,7 @@ export const Footer = () => {
             alt=""
             class="size-8 object-contain"
             height={32}
-            src="/logo.png"
+            src="/logo-header.webp"
             width={32}
           />
           {copy().home}
