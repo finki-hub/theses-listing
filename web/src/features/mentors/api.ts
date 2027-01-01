@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import {
+  type Abstract,
+  abstractsResponseSchema,
   type Diploma,
   diplomasResponseSchema,
   type DoctoralDissertation,
@@ -10,7 +12,9 @@ import {
 
 import {
   DIPLOMAS_LIST_URL,
+  DIPLOMAS_SHORT_LIST_URL,
   DOCTORAL_LIST_URL,
+  getDiplomaAbstractsUrl,
   MASTERS_LIST_URL,
 } from './constants';
 
@@ -35,7 +39,7 @@ const getCatalogMetadata = (
 };
 
 export const fetchDiplomas = async (): Promise<CatalogResult> => {
-  const response = await fetch(DIPLOMAS_LIST_URL);
+  const response = await fetch(DIPLOMAS_SHORT_LIST_URL);
   if (!response.ok) {
     throw new Error('Failed to fetch diplomas');
   }
@@ -44,6 +48,20 @@ export const fetchDiplomas = async (): Promise<CatalogResult> => {
     items: diplomasResponseSchema.parse(await response.json()),
     ...getCatalogMetadata(response),
   };
+};
+
+// A year's abstracts, or every one when no year is given: the whole list.
+export const fetchDiplomaAbstracts = async (
+  year?: string,
+): Promise<Abstract[]> => {
+  const response = await fetch(
+    year === undefined ? DIPLOMAS_LIST_URL : getDiplomaAbstractsUrl(year),
+  );
+  if (!response.ok) {
+    throw new Error('Failed to fetch abstracts');
+  }
+
+  return abstractsResponseSchema.parse(await response.json());
 };
 
 // Master theses are normalized into the Diploma shape so the rest of the app

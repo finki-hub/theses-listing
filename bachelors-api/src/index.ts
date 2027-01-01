@@ -4,7 +4,7 @@ import { redirectAliasHost } from 'theses-listing-shared/src/host-redirect.js';
 
 import { fetchDiplomaFile, fetchDiplomaList } from '@/fetch.js';
 
-import { parseDiplomas } from './utils.js';
+import { type Diploma, parseDiplomas } from './utils.js';
 
 const CACHE_KEY = 'https://diplomski-api.finki-hub.com/diplomas';
 const DIPLOMA_LIST_CACHE_TTL = 3_600; // 1 hour
@@ -15,7 +15,27 @@ const ANALYTICS = {
   service: 'bachelors-api',
 } as const;
 
-const app = createCatalogApp({
+const DATE_YEAR = /^\d{1,2}\.\d{1,2}\.(?<year>\d{4})(?:\s|$)/u;
+
+const app = createCatalogApp<Diploma>({
+  abstractViews: {
+    toAbstract: ({
+      dateOfSubmission,
+      description,
+      mentor,
+      student,
+      title,
+    }) => ({
+      dateOfSubmission,
+      description,
+      mentor,
+      student,
+      title,
+    }),
+    toListed: (thesis) => ({ ...thesis, description: undefined }),
+    yearOf: ({ dateOfSubmission }) =>
+      DATE_YEAR.exec(dateOfSubmission.trim())?.groups?.year ?? null,
+  },
   analytics: ANALYTICS,
   cacheKey: CACHE_KEY,
   corsExposeHeaders: [

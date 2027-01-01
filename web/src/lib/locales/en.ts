@@ -1,5 +1,6 @@
 export const en = {
   abstract: 'Abstract',
+  abstractsError: 'Could not load the abstracts.',
   allStatuses: 'All statuses',
   allYears: 'All years',
   appTitle: 'FINKI Hub / Theses',

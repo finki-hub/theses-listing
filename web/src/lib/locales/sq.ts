@@ -2,6 +2,7 @@ import type { Translations } from '../i18n.ts';
 
 export const sq = {
   abstract: 'Abstrakti',
+  abstractsError: 'Abstraktet nuk mund të ngarkohen.',
   allStatuses: 'Të gjitha statuset',
   allYears: 'Të gjitha vitet',
   appTitle: 'FINKI Hub / Punimet',

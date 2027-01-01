@@ -6,6 +6,11 @@ import { z, type ZodType } from 'zod';
 import { type AuthManager, casAuthErrorMessage } from './auth.js';
 import { type CatalogListOptions, handleCatalogList } from './catalog-list.js';
 import {
+  ABSTRACTS_PARAM,
+  type AbstractViews,
+  handleCatalogView,
+} from './catalog-views.js';
+import {
   matchTelemetryRoute,
   safeMethod,
   telemetryMetadata,
@@ -19,6 +24,7 @@ import {
 } from './worker-utils.js';
 
 type CatalogAppOptions<Item> = CatalogListOptions<Item> & {
+  readonly abstractViews?: AbstractViews<Item>;
   readonly corsExposeHeaders: readonly string[];
   readonly download?: DownloadRouteOptions;
 };
@@ -33,6 +39,10 @@ const STATIC_FILE_CACHE_TTL = 31_536_000; // 1 year
 
 const FILE_ID_PARAM_SCHEMA = z.object({
   id: z.string().regex(/^\d+$/u, 'Invalid file ID'),
+});
+
+const ABSTRACTS_QUERY_SCHEMA = z.object({
+  abstracts: z.string().regex(ABSTRACTS_PARAM, 'Invalid year').optional(),
 });
 
 const validate = <
@@ -102,7 +112,17 @@ export const createCatalogApp = <Item extends object>(
       }),
     )
     .use('*', createAuthMiddleware(resolveAuth))
-    .get(options.listPath, (c) => handleCatalogList(c, options));
+    .get(options.listPath, validate('query', ABSTRACTS_QUERY_SCHEMA), (c) => {
+      const { abstracts } = c.req.valid('query');
+
+      return abstracts === undefined || options.abstractViews === undefined
+        ? handleCatalogList(c, options)
+        : handleCatalogView(c, {
+            ...options,
+            view: abstracts,
+            views: options.abstractViews,
+          });
+    });
 
   const { download } = options;
 

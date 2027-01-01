@@ -120,12 +120,14 @@ export default function MentorsPage(props: MentorsPageProps) {
           </CardHeader>
           <CardContent class="px-4 pb-6 sm:px-6">
             <MentorsToolbar
+              abstractsFailed={state.abstractsFailed()}
               abstractsPending={state.abstractsPending()}
               filteredDiplomasCount={state.filteredDiplomasCount()}
               filteredMentorsCount={state.filteredSummaries().length}
               hasActiveFilters={state.hasActiveFilters()}
               lastUpdatedAt={state.lastUpdatedAt()}
               onClearFilters={state.clearFilters}
+              onRetryAbstracts={state.abstracts.loadAllAbstracts}
               search={state.search()}
               searchAbstracts={state.searchAbstracts()}
               section={props.config.id}
@@ -202,7 +204,7 @@ export default function MentorsPage(props: MentorsPageProps) {
               }
             >
               <SearchQueryProvider
-                abstracts={state.includeAbstracts()}
+                abstracts={state.abstractReader()}
                 query={state.search()}
               >
                 <YearProfileProvider
@@ -231,6 +233,7 @@ export default function MentorsPage(props: MentorsPageProps) {
                   </ThesisDetailsContext>
                 </YearProfileProvider>
                 <ThesisDetailsDialog
+                  abstracts={state.abstracts}
                   diploma={state.selectedThesis()}
                   getFileUrl={props.config.getFileUrl}
                   getSearchAttemptId={state.getSearchAttemptId}

@@ -9,18 +9,25 @@ import {
   useContext,
 } from 'solid-js';
 
+import type { Diploma } from '@/types';
+
 import { findHighlightRanges } from '../highlight';
 
 const SearchQueryContext = createContext<Accessor<string>>(() => '');
 
-const SearchAbstractsContext = createContext<Accessor<boolean>>(() => false);
+// Reads a thesis's abstract while the search includes them, or is null.
+type AbstractReader = ((diploma: Diploma) => string) | null;
+
+const SearchAbstractsContext = createContext<Accessor<AbstractReader>>(
+  () => null,
+);
 
 export const useSearchQuery = () => useContext(SearchQueryContext);
 
 export const useSearchAbstracts = () => useContext(SearchAbstractsContext);
 
 export const SearchQueryProvider = (props: {
-  abstracts: boolean;
+  abstracts: AbstractReader;
   children: JSX.Element;
   query: string;
 }) => {

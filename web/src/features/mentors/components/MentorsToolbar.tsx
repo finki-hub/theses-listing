@@ -15,16 +15,19 @@ import {
   tracksProgress,
 } from '../section';
 import { FILTERABLE_TONES, RECENT_FILTER, toneFilterValue } from '../selectors';
+import AbstractsError from './AbstractsError';
 import MentorsSearchInput from './MentorsSearchInput';
 import StatusToneFilter from './StatusToneFilter';
 
 type MentorsToolbarProps = {
+  abstractsFailed: boolean;
   abstractsPending: boolean;
   filteredDiplomasCount: number;
   filteredMentorsCount: number;
   hasActiveFilters: boolean;
   lastUpdatedAt: null | string;
   onClearFilters: () => void;
+  onRetryAbstracts: () => void;
   search: string;
   searchAbstracts: boolean;
   section: SectionId;
@@ -171,6 +174,9 @@ const MentorsToolbar = (props: MentorsToolbarProps) => {
             />
           </Show>
         </label>
+        <Show when={props.abstractsFailed}>
+          <AbstractsError onRetry={props.onRetryAbstracts} />
+        </Show>
         <Show when={tracksProgress(props.section)}>
           <StatusToneFilter
             counts={props.toneCounts}

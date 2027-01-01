@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const CACHE_KEY = 'https://example.com/diplomas';
 const STALE_CACHE_KEY = 'https://example.com/diplomas?__catalog_stale=1';
 const STALE_HEADER = 'X-Data-Stale';
+const UPDATED_AT_HEADER = 'X-Data-Updated-At';
 const ENV = {
   CAS_PASSWORD: 'password',
   CAS_USERNAME: 'username',
@@ -114,7 +115,7 @@ describe('catalog list resilience', () => {
       Response.json(diplomas, {
         headers: {
           'Cache-Control': 'public, max-age=86400',
-          'X-Data-Updated-At': '2026-09-10T08:30:00.000Z',
+          [UPDATED_AT_HEADER]: '2026-09-10T08:30:00.000Z',
         },
       }),
     );
@@ -126,7 +127,7 @@ describe('catalog list resilience', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Warning')).toBe('110 - "Response is stale"');
     expect(response.headers.get(STALE_HEADER)).toBe('true');
-    expect(response.headers.get('X-Data-Updated-At')).toBe(
+    expect(response.headers.get(UPDATED_AT_HEADER)).toBe(
       '2026-09-10T08:30:00.000Z',
     );
     await expect(response.json()).resolves.toEqual(diplomas);
@@ -190,13 +191,13 @@ describe('catalog list resilience', () => {
     // Then
     expect(response.status).toBe(200);
     const staleResponse = await cache.match(STALE_CACHE_KEY);
-    expect(response.headers.get('X-Data-Updated-At')).toBe(
+    expect(response.headers.get(UPDATED_AT_HEADER)).toBe(
       '2026-09-13T20:00:00.000Z',
     );
     expect(staleResponse?.headers.get('Cache-Control')).toBe(
       'public, max-age=86400',
     );
-    expect(staleResponse?.headers.get('X-Data-Updated-At')).toBe(
+    expect(staleResponse?.headers.get(UPDATED_AT_HEADER)).toBe(
       '2026-09-13T20:00:00.000Z',
     );
     await expect(staleResponse?.json()).resolves.toEqual([
@@ -279,7 +280,7 @@ describe('catalog list with a KV copy', () => {
     // Then
     expect(response.status).toBe(200);
     expect(response.headers.get(STALE_HEADER)).toBe('true');
-    expect(response.headers.get('X-Data-Updated-At')).not.toBeNull();
+    expect(response.headers.get(UPDATED_AT_HEADER)).not.toBeNull();
     await expect(response.json()).resolves.toEqual(fresh);
   });
 
@@ -397,5 +398,137 @@ describe('catalog list after an upstream page change', () => {
 
     expect(response.status).toBe(502);
     expect(kv.puts).toHaveLength(0);
+  });
+});
+
+const WITHOUT_ABSTRACTS = '?abstracts=none';
+const TEN_MINUTES_OR_LESS = /^public, max-age=(?:598|599|600)$/u;
+
+describe('catalog list without abstracts', () => {
+  type Thesis = { abstract: string; title: string; year: null | string };
+
+  const catalog: Thesis[] = [
+    { abstract: 'First', title: 'A', year: '2025' },
+    { abstract: 'Second', title: 'B', year: '2026' },
+    { abstract: 'Third', title: 'C', year: null },
+  ];
+
+  const createViewApp = (fetchItems: () => Promise<readonly Thesis[]>) =>
+    createCatalogApp<Thesis>({
+      abstractViews: {
+        toAbstract: ({ abstract, title }) => ({ abstract, title }),
+        toListed: ({ title, year }) => ({ title, year }),
+        yearOf: ({ year }) => year,
+      },
+      analytics: { distinctId: 'catalog-test', service: 'catalog-test' },
+      cacheKey: CACHE_KEY,
+      corsExposeHeaders: [],
+      emptyError: 'No items found',
+      fetchItems,
+      listPath: '/diplomas',
+      requiredFields: ['title'],
+      staleTtlSeconds: 86_400,
+      timeoutMs: 100,
+      ttlSeconds: 3_600,
+    });
+
+  const get = async (app: ReturnType<typeof createViewApp>, query = '') => {
+    const tasks: Array<Promise<unknown>> = [];
+    const response = await app.request(`${CACHE_KEY}${query}`, undefined, ENV, {
+      passThroughOnException: () => {},
+      props: {},
+      waitUntil: (promise: Promise<unknown>) => {
+        tasks.push(promise);
+      },
+    });
+    await Promise.all(tasks);
+    return response;
+  };
+
+  let cache: MemoryCache;
+
+  beforeEach(() => {
+    cache = new MemoryCache();
+    vi.stubGlobal('caches', { default: cache });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('serves every view from one upstream fetch and keeps the whole list whole', async () => {
+    const fetchItems = vi.fn(() => Promise.resolve(catalog));
+    const app = createViewApp(fetchItems);
+
+    const views = [WITHOUT_ABSTRACTS, '?abstracts=2026', '?abstracts=undated'];
+    const expected = [
+      catalog.map(({ title, year }) => ({ title, year })),
+      [{ abstract: 'Second', title: 'B' }],
+      [{ abstract: 'Third', title: 'C' }],
+    ];
+    // Twice: computed first, then from the cache.
+    for (const [index, view] of [...views, ...views].entries()) {
+      const response = await get(app, view);
+      expect(response.headers.get(UPDATED_AT_HEADER)).not.toBeNull();
+
+      await expect(response.json()).resolves.toEqual(
+        expected[index % views.length],
+      );
+    }
+
+    const whole = await get(app);
+    await expect(whole.json()).resolves.toEqual(catalog);
+    expect(fetchItems).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches a view no longer than the list it came from', async () => {
+    cache.seed(
+      CACHE_KEY,
+      Response.json(catalog, {
+        headers: {
+          // eslint-disable-next-line unicorn/prefer-temporal -- Temporal is not available in the target Workers runtime.
+          [UPDATED_AT_HEADER]: new Date(Date.now() - 3_000_000).toISOString(),
+        },
+      }),
+    );
+    await get(
+      createViewApp(() => Promise.resolve(catalog)),
+      WITHOUT_ABSTRACTS,
+    );
+
+    const cached = await cache.match(`${CACHE_KEY}${WITHOUT_ABSTRACTS}`);
+    expect(cached?.headers.get('Cache-Control')).toMatch(TEN_MINUTES_OR_LESS);
+  });
+
+  it('serves a view of the last good list without caching it', async () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
+    cache.seed(STALE_CACHE_KEY, Response.json(catalog));
+    const app = createViewApp(() => {
+      throw new CatalogUpstreamResponseError(503);
+    });
+
+    const response = await get(app, '?abstracts=2025');
+
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    await expect(response.json()).resolves.toEqual([
+      { abstract: 'First', title: 'A' },
+    ]);
+    await expect(
+      cache.match(`${CACHE_KEY}?abstracts=2025`),
+    ).resolves.toBeUndefined();
+  });
+
+  it('passes on a failure and refuses an unknown view', async () => {
+    const app = createViewApp(() => {
+      throw new CatalogUpstreamResponseError(503);
+    });
+
+    const failed = await get(app, WITHOUT_ABSTRACTS);
+    const unknown = await get(app, '?abstracts=all');
+
+    expect(failed.status).toBe(502);
+    expect(unknown.status).toBe(400);
   });
 });

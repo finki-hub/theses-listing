@@ -9,7 +9,7 @@ import {
   Search,
   X,
 } from '@lucide/solid';
-import { createEffect, createMemo, For, Show } from 'solid-js';
+import { createEffect, createMemo, For, Match, Show, Switch } from 'solid-js';
 import { toast } from 'solid-sonner';
 
 import type { Diploma } from '@/types';
@@ -19,15 +19,18 @@ import { formatNumber, formatThesisDate } from '@/lib/format';
 import { interpolate } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageProvider';
 
+import type { Abstracts, AbstractStatus } from '../../hooks/createAbstracts';
 import type { SectionId, StatusInfo } from '../../section';
 
 import { getThesisKey } from '../../thesis-key';
 import { displayName } from '../../utils';
+import AbstractsError from '../AbstractsError';
 import HighlightedText from '../HighlightedText';
 import DownloadButton from './DownloadButton';
 import StatusBadge from './StatusBadge';
 
 type ThesisDetailsDialogProps = {
+  abstracts: Abstracts;
   diploma: Diploma | null;
   getFileUrl: (fileId: null | string) => null | string;
   getSearchAttemptId: () => string | undefined;
@@ -238,6 +241,71 @@ const ThesisNavigation = (props: {
   );
 };
 
+const AbstractText = (props: {
+  onRetry: () => void;
+  status: AbstractStatus;
+  text: string;
+}) => {
+  const { t } = useLanguage();
+  return (
+    <Switch>
+      <Match when={props.status === 'ready'}>
+        <p
+          class="mt-2 text-sm leading-relaxed whitespace-pre-line text-foreground/90"
+          style={{ 'overflow-wrap': 'anywhere' }}
+        >
+          <HighlightedText text={props.text} />
+        </p>
+      </Match>
+      <Match when={props.status === 'error'}>
+        <p class="mt-2">
+          <AbstractsError onRetry={props.onRetry} />
+        </p>
+      </Match>
+      <Match when={true}>
+        <div
+          aria-label={t().loading}
+          class="mt-3 animate-pulse space-y-2"
+          role="status"
+        >
+          <div class="h-3 rounded bg-muted" />
+          <div class="h-3 rounded bg-muted" />
+          <div class="h-3 w-2/3 rounded bg-muted" />
+        </div>
+      </Match>
+    </Switch>
+  );
+};
+
+const AbstractSection = (props: { abstracts: Abstracts; diploma: Diploma }) => {
+  const { t } = useLanguage();
+  const status = () => props.abstracts.abstractStatus(props.diploma);
+  const text = () => props.abstracts.abstractOf(props.diploma).trim();
+  // After a failure it waits for the reader to try again.
+  createEffect(
+    () => (status() === 'idle' ? props.diploma : null),
+    (diploma) => {
+      if (diploma !== null) props.abstracts.loadAbstract(diploma);
+    },
+  );
+  return (
+    <Show when={text().length > 0 || status() !== 'ready'}>
+      <section class="mt-2 border-t pt-4">
+        <h3 class="text-xs font-medium text-muted-foreground">
+          {t().abstract}
+        </h3>
+        <AbstractText
+          onRetry={() => {
+            props.abstracts.loadAbstract(props.diploma);
+          }}
+          status={status()}
+          text={text()}
+        />
+      </section>
+    </Show>
+  );
+};
+
 // Everything known about one thesis, in a modal over the list.
 const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
   const { language, t } = useLanguage();
@@ -281,7 +349,6 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                 [diploma().member1, diploma().member2]
                   .map((member) => member.trim())
                   .filter((member) => member.length > 0);
-              const abstract = () => diploma().description.trim();
 
               return (
                 <Dialog.Content
@@ -404,19 +471,10 @@ const ThesisDetailsDialog = (props: ThesisDetailsDialogProps) => {
                       <RepositoryRow url={diploma().repositoryUrl} />
                     </dl>
 
-                    <Show when={abstract().length > 0}>
-                      <section class="mt-2 border-t pt-4">
-                        <h3 class="text-xs font-medium text-muted-foreground">
-                          {t().abstract}
-                        </h3>
-                        <p
-                          class="mt-2 text-sm leading-relaxed whitespace-pre-line text-foreground/90"
-                          style={{ 'overflow-wrap': 'anywhere' }}
-                        >
-                          <HighlightedText text={abstract()} />
-                        </p>
-                      </section>
-                    </Show>
+                    <AbstractSection
+                      abstracts={props.abstracts}
+                      diploma={diploma()}
+                    />
                   </div>
 
                   <div class="flex items-center gap-2 border-t px-3 py-2 sm:px-4">

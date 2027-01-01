@@ -2,6 +2,7 @@ import type { Translations } from '../i18n.ts';
 
 export const mk = {
   abstract: 'Апстракт',
+  abstractsError: 'Апстрактите не можеа да се вчитаат.',
   allStatuses: 'Сите статуси',
   allYears: 'Сите години',
   appTitle: 'ФИНКИ Хаб / Трудови',

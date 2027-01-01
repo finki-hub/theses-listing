@@ -49,6 +49,7 @@ import {
   warmSearchCache,
 } from '../utils';
 import { countByYear } from '../year-stats';
+import { createAbstracts } from './createAbstracts';
 import {
   countAutoExpandable,
   createMentorExpansion,
@@ -233,30 +234,49 @@ const createThesisSelection = (options: {
   };
 };
 
-// Once someone searches, get the abstracts ready in case they include them.
-// Until then an abstract search shows the other matches.
+// Gets the abstracts ready once someone searches them. Until then the search
+// shows the other matches.
 const createAbstractSearch = (options: {
   diplomas: Accessor<Diploma[] | undefined>;
+  fetchAbstracts: SectionConfig['fetchAbstracts'];
   initial: boolean;
   search: Accessor<string>;
 }) => {
+  const abstracts = createAbstracts(options);
   const [searchAbstracts, setSearchAbstracts] = createSignal(options.initial);
   const [ready, setReady] = createSignal(false);
-  const isSearching = createMemo(() => options.search().trim().length > 0);
-  createEffect(
-    () => (isSearching() ? options.diplomas() : undefined),
-    (items) =>
-      items &&
-      warmSearchCache(
-        items.map((diploma) => diploma.description),
-        () => {
-          setReady(true);
-        },
-      ),
+  const isSearching = createMemo(
+    () => searchAbstracts() && options.search().trim().length > 0,
   );
+  const status = createMemo(abstracts.allAbstractsStatus);
+  createEffect(
+    () =>
+      isSearching() && options.diplomas() !== undefined && status() === 'idle',
+    (isNeeded) => {
+      if (isNeeded) abstracts.loadAllAbstracts();
+    },
+  );
+  createEffect(
+    () =>
+      isSearching() && status() === 'ready'
+        ? options.diplomas()?.map(abstracts.abstractOf)
+        : undefined,
+    (texts) =>
+      texts &&
+      warmSearchCache(texts, () => {
+        setReady(true);
+      }),
+  );
+  const hasFailed = () => isSearching() && status() === 'error';
+  const includeAbstracts = () =>
+    searchAbstracts() && ready() && status() === 'ready';
   return {
-    abstractsPending: () => searchAbstracts() && isSearching() && !ready(),
-    includeAbstracts: () => searchAbstracts() && ready(),
+    // Reads the abstracts a search includes, or null.
+    abstractReader: () => (includeAbstracts() ? abstracts.abstractOf : null),
+    abstracts,
+    abstractsFailed: hasFailed,
+    abstractsPending: () =>
+      isSearching() && !includeAbstracts() && !hasFailed(),
     searchAbstracts,
     setSearchAbstracts,
   };
@@ -298,8 +318,9 @@ export const useMentorsPageState = (
       setLoadError,
     });
   const [search, setSearch] = createSignal(initialState.search);
-  const abstracts = createAbstractSearch({
+  const abstractSearch = createAbstractSearch({
     diplomas,
+    fetchAbstracts: config.fetchAbstracts,
     initial: initialState.searchAbstracts,
     search,
   });
@@ -315,10 +336,10 @@ export const useMentorsPageState = (
   const getStatusTone = createStatusToneResolver(config);
   const filteredSummaries = createMemo(() =>
     buildFilteredSummaries({
+      abstractOf: abstractSearch.abstractReader(),
       getStatusTone,
       language: sortField() === 'mentor' ? language() : 'mk',
       query: search(),
-      searchAbstracts: abstracts.includeAbstracts(),
       section: config.id,
       selectedStatus: statusFilter(),
       selectedYear: yearFilter(),
@@ -340,9 +361,9 @@ export const useMentorsPageState = (
   const toneCounts = createMemo(() =>
     countByTone(
       buildFilteredSummaries({
+        abstractOf: abstractSearch.abstractReader(),
         getStatusTone,
         query: search(),
-        searchAbstracts: abstracts.includeAbstracts(),
         section: config.id,
         selectedStatus: '',
         selectedYear: yearFilter(),
@@ -388,7 +409,7 @@ export const useMentorsPageState = (
     filters: JSON.stringify([
       statusFilter(),
       yearFilter(),
-      ...(abstracts.searchAbstracts() ? ['abstracts'] : []),
+      ...(abstractSearch.searchAbstracts() ? ['abstracts'] : []),
     ]),
     query: search(),
     sort: JSON.stringify([sortField(), sortDirection()]),
@@ -399,7 +420,7 @@ export const useMentorsPageState = (
     autoExpandedCount: () => countAutoExpandable(filteredSummaries()),
     count: () => filteredSummaries().length,
     intent: searchIntent,
-    ready: () => isSettled() && !abstracts.abstractsPending(),
+    ready: () => isSettled() && !abstractSearch.abstractsPending(),
     section: config.id,
   });
 
@@ -421,7 +442,7 @@ export const useMentorsPageState = (
     () => ({
       expandedMentors: manualExpanded(),
       search: search(),
-      searchAbstracts: abstracts.searchAbstracts(),
+      searchAbstracts: abstractSearch.searchAbstracts(),
       sortDirection: sortDirection(),
       sortField: sortField(),
       statusFilter: statusFilter(),
@@ -440,7 +461,7 @@ export const useMentorsPageState = (
   };
 
   return {
-    ...abstracts,
+    ...abstractSearch,
     ...thesis,
     clearFilters,
     committeeCounts,

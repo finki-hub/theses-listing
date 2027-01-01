@@ -40,9 +40,9 @@ export const RECENT_FILTER = 'recent';
 export const RECENT_DAYS = 30;
 
 type FilterOptions = {
+  abstractOf: ((diploma: Diploma) => string) | null;
   getStatusTone: (status: string) => StatusTone;
   query: string;
-  searchAbstracts: boolean;
   section: SectionId;
   selectedStatus: string;
   selectedTone: null | StatusTone;
@@ -91,8 +91,8 @@ const matchesDiploma = (
     options.query.length === 0 ||
     mentorMatches ||
     matchesThesisFields(diploma, options.section, options.query) ||
-    (options.searchAbstracts &&
-      matchesNormalizedSearch(diploma.description, options.query));
+    (options.abstractOf !== null &&
+      matchesNormalizedSearch(options.abstractOf(diploma), options.query));
 
   return matchesStatus && matchesYear && matchesSearch;
 };
@@ -148,11 +148,11 @@ const compareSummaries = (
 };
 
 export const buildFilteredSummaries = (options: {
+  // Reads the abstracts to search in. Off by default: broad keywords match many.
+  abstractOf?: ((diploma: Diploma) => string) | null;
   getStatusTone?: (status: string) => StatusTone;
   language?: Language;
   query: string;
-  // Off by default: broad keywords match many abstracts.
-  searchAbstracts?: boolean;
   section?: SectionId;
   selectedStatus: string;
   selectedYear: string;
@@ -164,9 +164,9 @@ export const buildFilteredSummaries = (options: {
   const normalizedQuery = normalizeSearchText(options.query);
 
   const filterOptions: FilterOptions = {
+    abstractOf: options.abstractOf ?? null,
     getStatusTone: options.getStatusTone ?? (() => 'unknown'),
     query: normalizedQuery,
-    searchAbstracts: options.searchAbstracts ?? false,
     section: options.section ?? 'diplomas',
     selectedStatus: options.selectedStatus,
     selectedTone: parseToneFilter(options.selectedStatus),
@@ -189,9 +189,9 @@ export const buildFilteredSummaries = (options: {
         : {
             ...summary,
             filteredDiplomas:
-              !mentorMatches && filterOptions.searchAbstracts
-                ? directMatchesFirst(matchingDiplomas, filterOptions)
-                : matchingDiplomas,
+              mentorMatches || filterOptions.abstractOf === null
+                ? matchingDiplomas
+                : directMatchesFirst(matchingDiplomas, filterOptions),
             inProgressCount: matchingDiplomas.filter(
               (diploma) =>
                 filterOptions.getStatusTone(diploma.status) === 'progress',

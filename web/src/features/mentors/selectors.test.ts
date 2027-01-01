@@ -34,8 +34,8 @@ const search = (
   theses: Diploma[] = [thesis],
 ) =>
   buildFilteredSummaries({
+    abstractOf: searchAbstracts ? (diploma) => diploma.description ?? '' : null,
     query,
-    searchAbstracts,
     selectedStatus: '',
     selectedYear: '',
     sortDirection: 'desc',
