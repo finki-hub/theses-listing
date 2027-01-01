@@ -240,6 +240,7 @@ const createAbstractSearch = (options: {
   diplomas: Accessor<Diploma[] | undefined>;
   fetchAbstracts: SectionConfig['fetchAbstracts'];
   initial: boolean;
+  listUpdatedAt: Accessor<null | string>;
   search: Accessor<string>;
 }) => {
   const abstracts = createAbstracts(options);
@@ -322,6 +323,7 @@ export const useMentorsPageState = (
     diplomas,
     fetchAbstracts: config.fetchAbstracts,
     initial: initialState.searchAbstracts,
+    listUpdatedAt: lastUpdatedAt,
     search,
   });
   const [statusFilter, setStatusFilter] = createSignal(

@@ -28,6 +28,7 @@ const yearOf = (diploma: Diploma) =>
 export const createAbstracts = (options: {
   diplomas: Accessor<Diploma[] | undefined>;
   fetchAbstracts: SectionConfig['fetchAbstracts'];
+  listUpdatedAt: Accessor<null | string>;
 }) => {
   type AbstractPart = {
     readonly byThesis: ReadonlyMap<string, string>;
@@ -55,9 +56,10 @@ export const createAbstracts = (options: {
     setPart(name, { byThesis: NO_ABSTRACTS, status: 'loading' });
     let part: AbstractPart;
     try {
-      const abstracts = await options.fetchAbstracts(
-        name === ALL ? undefined : name,
-      );
+      const abstracts = await options.fetchAbstracts({
+        listUpdatedAt: untrack(options.listUpdatedAt),
+        ...(name !== ALL && { year: name }),
+      });
       part = {
         byThesis: new Map(
           abstracts.map((abstract) => [

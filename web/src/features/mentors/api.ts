@@ -14,7 +14,6 @@ import {
   DIPLOMAS_LIST_URL,
   DIPLOMAS_SHORT_LIST_URL,
   DOCTORAL_LIST_URL,
-  getDiplomaAbstractsUrl,
   MASTERS_LIST_URL,
 } from './constants';
 
@@ -50,13 +49,23 @@ export const fetchDiplomas = async (): Promise<CatalogResult> => {
   };
 };
 
-// A year's abstracts, or every one when no year is given: the whole list.
-export const fetchDiplomaAbstracts = async (
-  year?: string,
-): Promise<Abstract[]> => {
-  const response = await fetch(
-    year === undefined ? DIPLOMAS_LIST_URL : getDiplomaAbstractsUrl(year),
-  );
+export type AbstractsRequest = {
+  // When the list was updated. The API ignores it, but it keeps the browser
+  // from pairing a new list with abstracts it saved earlier.
+  readonly listUpdatedAt: null | string;
+  // Every year's when not given: the whole list.
+  readonly year?: string;
+};
+
+export const fetchDiplomaAbstracts = async ({
+  listUpdatedAt,
+  year,
+}: AbstractsRequest): Promise<Abstract[]> => {
+  const params = new URLSearchParams({
+    ...(year !== undefined && { abstracts: year }),
+    ...(listUpdatedAt !== null && { list: listUpdatedAt }),
+  });
+  const response = await fetch(`${DIPLOMAS_LIST_URL}?${params.toString()}`);
   if (!response.ok) {
     throw new Error('Failed to fetch abstracts');
   }

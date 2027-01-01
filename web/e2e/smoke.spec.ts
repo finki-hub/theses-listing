@@ -128,7 +128,9 @@ test('loads abstracts only when needed, and again after a failure', async ({
   const requested: string[] = [];
   page.on('request', (request) => {
     const url = new URL(request.url());
-    if (url.pathname === '/diplomas') requested.push(url.search);
+    if (url.pathname === '/diplomas') {
+      requested.push(url.searchParams.get('abstracts') ?? 'all');
+    }
   });
   await mockCatalogs(page, { failAbstractsOnce: true });
   await page.goto('/?q=robots');
@@ -138,15 +140,11 @@ test('loads abstracts only when needed, and again after a failure', async ({
   await expect(dialog.getByText('Could not load the abstracts.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Try again' }).click();
   await expect(dialog.getByText('A study of path planning')).toBeVisible();
-  expect(requested).toEqual([
-    '?abstracts=none',
-    '?abstracts=2025',
-    '?abstracts=2025',
-  ]);
+  expect(requested).toEqual(['none', '2025', '2025']);
 
   await page.keyboard.press('Escape');
   await page.getByRole('checkbox', { name: 'Search abstracts too' }).check();
-  await expect.poll(() => requested.at(-1)).toBe('');
+  await expect.poll(() => requested.at(-1)).toBe('all');
 });
 
 test('offers to load the abstracts again when a search of them fails', async ({

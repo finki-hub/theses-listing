@@ -1,6 +1,7 @@
 import type { Abstract } from '@/types';
 
 import {
+  type AbstractsRequest,
   type CatalogResult,
   fetchDiplomaAbstracts,
   fetchDiplomas,
@@ -18,7 +19,7 @@ export type SectionConfig = {
   basePath: string;
   // For a section whose list comes without the abstracts: those of a year, or
   // all of them.
-  fetchAbstracts?: (year?: string) => Promise<readonly Abstract[]>;
+  fetchAbstracts?: (request: AbstractsRequest) => Promise<readonly Abstract[]>;
   fetchTheses: () => Promise<CatalogResult>;
   getFileUrl: (fileId: null | string) => null | string;
   getStatusStage: (status: string) => null | number;

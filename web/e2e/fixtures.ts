@@ -11,7 +11,6 @@ import {
   DIPLOMAS_LIST_URL,
   DIPLOMAS_SHORT_LIST_URL,
   DOCTORAL_LIST_URL,
-  getDiplomaAbstractsUrl,
   MASTERS_LIST_URL,
 } from '../src/features/mentors/constants';
 
@@ -127,15 +126,11 @@ export const mockCatalogs = async (
   let abstractFailures = options.failAbstractsOnce ? 1 : 0;
   let diplomaFailures = options.failDiplomasOnce ? 1 : 0;
 
-  // The whole list, and a year's abstracts: both are asked for abstracts.
-  const abstractUrls = new Set([
-    DIPLOMAS_LIST_URL,
-    ...diplomaCatalog.map(({ dateOfSubmission }) =>
-      getDiplomaAbstractsUrl(dateOfSubmission.slice(-4)),
-    ),
-  ]);
+  // The whole list, or a year's abstracts.
   await page.route(
-    (url) => abstractUrls.has(url.href),
+    (url) =>
+      `${url.origin}${url.pathname}` === DIPLOMAS_LIST_URL &&
+      url.searchParams.get('abstracts') !== 'none',
     async (route) => {
       if (abstractFailures > 0) {
         abstractFailures -= 1;
