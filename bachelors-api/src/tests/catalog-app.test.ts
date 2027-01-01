@@ -532,3 +532,68 @@ describe('catalog list without abstracts', () => {
     expect(unknown.status).toBe(400);
   });
 });
+
+const ask = async (
+  app: ReturnType<typeof createTestApp>,
+  headers: Record<string, string> = {},
+) => {
+  const tasks: Array<Promise<unknown>> = [];
+  const response = await app.request(CACHE_KEY, { headers }, ENV, {
+    passThroughOnException: () => {},
+    props: {},
+    waitUntil: (promise: Promise<unknown>) => {
+      tasks.push(promise);
+    },
+  });
+  await Promise.all(tasks);
+
+  return response;
+};
+
+describe('catalog list asked for again', () => {
+  beforeEach(() => {
+    vi.stubGlobal('caches', { default: new MemoryCache() });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('answers briefly while the list is the same', async () => {
+    const app = createTestApp(() => Promise.resolve([{ title: 'Diploma' }]));
+    const first = await ask(app);
+    const etag = first.headers.get('ETag') ?? '';
+
+    const same = await ask(app, { 'If-None-Match': etag });
+    const other = await ask(app, { 'If-None-Match': 'W/"older"' });
+
+    expect(etag).not.toBe('');
+    expect(same.status).toBe(304);
+    expect(same.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    await expect(same.text()).resolves.toBe('');
+    expect(other.status).toBe(200);
+    await expect(other.json()).resolves.toEqual([{ title: 'Diploma' }]);
+  });
+
+  it('sends a retained list whole, so that the page can say it is old', async () => {
+    vi.spyOn(console, 'warn').mockReturnValue();
+    const updatedAt = '2026-09-10T08:30:00.000Z';
+    const cache = new MemoryCache();
+    cache.seed(
+      STALE_CACHE_KEY,
+      Response.json([{ title: 'Old' }], {
+        headers: { [UPDATED_AT_HEADER]: updatedAt },
+      }),
+    );
+    vi.stubGlobal('caches', { default: cache });
+    const app = createTestApp(() => {
+      throw new CatalogUpstreamResponseError(503);
+    });
+
+    const response = await ask(app, { 'If-None-Match': `W/"${updatedAt}"` });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get(STALE_HEADER)).toBe('true');
+  });
+});

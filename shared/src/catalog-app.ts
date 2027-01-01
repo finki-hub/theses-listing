@@ -10,6 +10,7 @@ import {
   type AbstractViews,
   handleCatalogView,
 } from './catalog-views.js';
+import { withRevalidation } from './not-modified.js';
 import {
   matchTelemetryRoute,
   safeMethod,
@@ -112,17 +113,24 @@ export const createCatalogApp = <Item extends object>(
       }),
     )
     .use('*', createAuthMiddleware(resolveAuth))
-    .get(options.listPath, validate('query', ABSTRACTS_QUERY_SCHEMA), (c) => {
-      const { abstracts } = c.req.valid('query');
+    .get(
+      options.listPath,
+      validate('query', ABSTRACTS_QUERY_SCHEMA),
+      async (c) => {
+        const { abstracts } = c.req.valid('query');
 
-      return abstracts === undefined || options.abstractViews === undefined
-        ? handleCatalogList(c, options)
-        : handleCatalogView(c, {
-            ...options,
-            view: abstracts,
-            views: options.abstractViews,
-          });
-    });
+        const response =
+          abstracts === undefined || options.abstractViews === undefined
+            ? await handleCatalogList(c, options)
+            : await handleCatalogView(c, {
+                ...options,
+                view: abstracts,
+                views: options.abstractViews,
+              });
+
+        return withRevalidation(c.req.raw, response);
+      },
+    );
 
   const { download } = options;
 
