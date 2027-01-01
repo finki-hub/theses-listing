@@ -109,6 +109,8 @@ export const en = {
   themeSystem: 'System',
   themeToggle: 'Theme: {mode}',
   thesisDetails: 'Details',
+  thesisNotFound:
+    'This thesis was not found. Its title or mentor may have changed.',
   thesisPosition: '{index} of {total}',
   title: 'Title',
   topTenShare: 'Share of the top 10 mentors',

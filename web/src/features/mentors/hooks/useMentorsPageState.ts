@@ -213,7 +213,15 @@ const createThesisSelection = (options: {
     setPicked(() => thesis);
     setThesisKey(thesis === null ? '' : getThesisKey(thesis));
   };
+  // Only a list that has loaded can tell that a link leads nowhere.
+  const isThesisMissing = createMemo(
+    () =>
+      options.hasLoadedOnce() &&
+      thesisKey().length > 0 &&
+      selectedThesis() === null,
+  );
   return {
+    isThesisMissing,
     openThesis,
     selectedThesis,
     selectThesisKey: (key: string) => {
@@ -221,8 +229,7 @@ const createThesisSelection = (options: {
     },
     thesisSiblings,
     // A link to a thesis that no longer exists drops out once loaded.
-    urlKey: () =>
-      options.hasLoadedOnce() && selectedThesis() === null ? '' : thesisKey(),
+    urlKey: () => (isThesisMissing() ? '' : thesisKey()),
   };
 };
 

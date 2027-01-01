@@ -117,6 +117,7 @@ export const tr = {
   themeSystem: 'Sistem',
   themeToggle: 'Tema: {mode}',
   thesisDetails: 'Ayrıntılar',
+  thesisNotFound: 'Tez bulunamadı. Başlığı veya danışmanı değişmiş olabilir.',
   thesisPosition: '{index} / {total}',
   title: 'Başlık',
   topTenShare: 'İlk 10 danışmanın payı',

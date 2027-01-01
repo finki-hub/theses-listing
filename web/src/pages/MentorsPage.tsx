@@ -1,6 +1,7 @@
 import { RefreshCw, TriangleAlert } from '@lucide/solid';
 import { useLocation } from '@solidjs/router';
 import { createEffect, Show, untrack } from 'solid-js';
+import { toast } from 'solid-sonner';
 
 import BackToTop from '@/components/BackToTop';
 import { Footer } from '@/components/Footer';
@@ -43,6 +44,17 @@ const usePageMetadata = (section: () => SectionId) => {
   );
 };
 
+const useMissingThesisNotice = (isMissing: () => boolean) => {
+  const { t } = useLanguage();
+  createEffect(isMissing, (missing) => {
+    if (missing)
+      toast.error(
+        untrack(() => t().thesisNotFound),
+        { duration: 8_000 },
+      );
+  });
+};
+
 export default function MentorsPage(props: MentorsPageProps) {
   const { language, t } = useLanguage();
   const location = useLocation();
@@ -59,6 +71,7 @@ export default function MentorsPage(props: MentorsPageProps) {
   const thesisDetails = useThesisDetailsHistory(state);
 
   usePageMetadata(() => props.config.id);
+  useMissingThesisNotice(state.isThesisMissing);
 
   return (
     <div class="min-h-screen bg-background">
