@@ -39,6 +39,8 @@ const DOCTORAL_API_URL = resolveApiUrl(
 );
 
 export const DIPLOMAS_LIST_URL = `${DIPLOMAS_API_URL}/diplomas`;
+// The list without its abstracts.
+export const DIPLOMAS_SHORT_LIST_URL = `${DIPLOMAS_LIST_URL}?abstracts=none`;
 export const DIPLOMAS_FILE_URL = `${DIPLOMAS_API_URL}/diplomas/download/`;
 export const MASTERS_LIST_URL = `${MASTERS_API_URL}/masters`;
 export const MASTERS_FILE_URL = `${MASTERS_API_URL}/masters/download/`;

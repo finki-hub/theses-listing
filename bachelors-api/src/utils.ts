@@ -1,4 +1,4 @@
-type Diploma = {
+export type Diploma = {
   dateOfSubmission: string;
   description: string;
   fileId: null | string;

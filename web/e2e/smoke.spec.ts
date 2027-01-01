@@ -122,6 +122,42 @@ test('searches abstracts when asked to and links the choice', async ({
   await expect(page.getByText('Abstract: A study of path')).toBeVisible();
 });
 
+test('loads abstracts only when needed, and again after a failure', async ({
+  page,
+}) => {
+  const requested: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/diplomas') {
+      requested.push(url.searchParams.get('abstracts') ?? 'all');
+    }
+  });
+  await mockCatalogs(page, { failAbstractsOnce: true });
+  await page.goto('/?q=robots');
+  await page.getByRole('button', { name: 'Details' }).first().click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Could not load the abstracts.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try again' }).click();
+  await expect(dialog.getByText('A study of path planning')).toBeVisible();
+  expect(requested).toEqual(['none', '2025', '2025']);
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('checkbox', { name: 'Search abstracts too' }).check();
+  await expect.poll(() => requested.at(-1)).toBe('all');
+});
+
+test('offers to load the abstracts again when a search of them fails', async ({
+  page,
+}) => {
+  await mockCatalogs(page, { failAbstractsOnce: true });
+  await page.goto('/?q=study&abstracts=1');
+
+  await expect(page.getByText('Could not load the abstracts.')).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Abstract: A study of path')).toBeVisible();
+});
+
 test('filters by state and clears the filters', async ({ page }) => {
   await mockCatalogs(page);
   await page.goto('/');

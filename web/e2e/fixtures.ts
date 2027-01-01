@@ -9,6 +9,7 @@ import type {
 
 import {
   DIPLOMAS_LIST_URL,
+  DIPLOMAS_SHORT_LIST_URL,
   DOCTORAL_LIST_URL,
   MASTERS_LIST_URL,
 } from '../src/features/mentors/constants';
@@ -115,15 +116,43 @@ export const mockCatalogs = async (
   options: {
     diplomas?: Diploma[];
     doctoral?: typeof doctoral;
+    failAbstractsOnce?: boolean;
     failDiplomasOnce?: boolean;
     masters?: typeof masters;
   } = {},
 ) => {
   const diplomaCatalog = options.diplomas ?? diplomas;
   const masterCatalog = options.masters ?? masters;
+  let abstractFailures = options.failAbstractsOnce ? 1 : 0;
   let diplomaFailures = options.failDiplomasOnce ? 1 : 0;
 
-  await page.route(DIPLOMAS_LIST_URL, async (route) => {
+  // The whole list, or a year's abstracts.
+  await page.route(
+    (url) =>
+      `${url.origin}${url.pathname}` === DIPLOMAS_LIST_URL &&
+      url.searchParams.get('abstracts') !== 'none',
+    async (route) => {
+      if (abstractFailures > 0) {
+        abstractFailures -= 1;
+        await route.fulfill({
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          status: 500,
+        });
+        return;
+      }
+
+      const year = new URL(route.request().url()).searchParams.get('abstracts');
+      await route.fulfill(
+        jsonResponse(
+          diplomaCatalog.filter(
+            ({ dateOfSubmission }) =>
+              year === null || dateOfSubmission.endsWith(year),
+          ),
+        ),
+      );
+    },
+  );
+  await page.route(DIPLOMAS_SHORT_LIST_URL, async (route) => {
     if (diplomaFailures > 0) {
       diplomaFailures -= 1;
       await route.fulfill({
@@ -133,7 +162,14 @@ export const mockCatalogs = async (
       return;
     }
 
-    await route.fulfill(jsonResponse(diplomaCatalog));
+    await route.fulfill(
+      jsonResponse(
+        diplomaCatalog.map((diploma) => ({
+          ...diploma,
+          description: undefined,
+        })),
+      ),
+    );
   });
   await page.route(MASTERS_LIST_URL, async (route) => {
     await route.fulfill(jsonResponse(masterCatalog));

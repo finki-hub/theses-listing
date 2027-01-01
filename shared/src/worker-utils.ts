@@ -60,7 +60,7 @@ type CachedJsonResponseOptions = {
   readonly value: unknown;
 };
 
-const JSON_CONTENT_TYPE = 'application/json; charset=UTF-8';
+export const JSON_CONTENT_TYPE = 'application/json; charset=UTF-8';
 
 const getOutcome = (status: number): string => {
   if (status < 400) return 'ok';

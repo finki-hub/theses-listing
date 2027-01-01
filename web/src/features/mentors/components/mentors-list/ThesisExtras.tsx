@@ -30,21 +30,22 @@ type ThesisExtrasProps = {
 const HiddenMatch = (props: { diploma: Diploma; section: SectionId }) => {
   const { t } = useLanguage();
   const query = useSearchQuery();
-  const abstracts = useSearchAbstracts();
+  const abstractReader = useSearchAbstracts();
   const match = createMemo(() => {
+    const abstractOf = abstractReader();
     const normalized = normalizeSearchText(query());
-    const { description, englishTitle, title } = props.diploma;
+    const { englishTitle, title } = props.diploma;
     if (normalized.length === 0 || matchesNormalizedSearch(title, normalized))
       return null;
     if (englishTitle && matchesNormalizedSearch(englishTitle, normalized))
       return { isAbstract: false, text: englishTitle };
     if (
-      !abstracts() ||
+      abstractOf === null ||
       matchesThesisFields(props.diploma, props.section, normalized)
     )
       return null;
 
-    const excerpt = findExcerpt(description, query());
+    const excerpt = findExcerpt(abstractOf(props.diploma), query());
     return excerpt === null ? null : { isAbstract: true, text: excerpt };
   });
 

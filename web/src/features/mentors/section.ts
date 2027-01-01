@@ -1,5 +1,9 @@
+import type { Abstract } from '@/types';
+
 import {
+  type AbstractsRequest,
   type CatalogResult,
+  fetchDiplomaAbstracts,
   fetchDiplomas,
   fetchDoctoralDissertations,
   fetchMasterTheses,
@@ -13,6 +17,9 @@ import { createFileUrlGetter } from './utils';
 
 export type SectionConfig = {
   basePath: string;
+  // For a section whose list comes without the abstracts: those of a year, or
+  // all of them.
+  fetchAbstracts?: (request: AbstractsRequest) => Promise<readonly Abstract[]>;
   fetchTheses: () => Promise<CatalogResult>;
   getFileUrl: (fileId: null | string) => null | string;
   getStatusStage: (status: string) => null | number;
@@ -120,6 +127,7 @@ export const createStatusToneResolver = (
 
 export const DIPLOMAS_SECTION: SectionConfig = {
   basePath: '/',
+  fetchAbstracts: fetchDiplomaAbstracts,
   fetchTheses: fetchDiplomas,
   getFileUrl: createFileUrlGetter(DIPLOMAS_FILE_URL),
   getStatusStage: findDiplomaStatusStage,

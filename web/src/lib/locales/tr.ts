@@ -2,6 +2,7 @@ import type { Translations } from '../i18n.ts';
 
 export const tr = {
   abstract: 'Özet',
+  abstractsError: 'Özetler yüklenemedi.',
   allStatuses: 'Tüm durumlar',
   allYears: 'Tüm yıllar',
   appTitle: 'FINKI Hub / Tezler',

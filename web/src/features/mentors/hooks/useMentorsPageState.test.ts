@@ -38,9 +38,11 @@ const createCatalogResult = (
 const createTestState = (
   fetchTheses: SectionConfig['fetchTheses'],
   language?: Accessor<Language>,
+  fetchAbstracts?: SectionConfig['fetchAbstracts'],
 ) => {
   const config: SectionConfig = {
     basePath: '/',
+    ...(fetchAbstracts && { fetchAbstracts }),
     fetchTheses,
     getFileUrl: () => null,
     getStatusStage: () => null,
@@ -105,6 +107,40 @@ const defineSearchShapeTests = () => {
       ).not.toContain(query);
     },
   );
+};
+
+const defineAbstractLoadingTests = () => {
+  it('loads the abstracts once a search includes them, and again after the list reloads', async () => {
+    vi.useFakeTimers();
+    stubBrowserLocation('?q=description');
+    const { description = '', ...listed } = DIPLOMA;
+    const fetchAbstracts = vi
+      .fn<NonNullable<SectionConfig['fetchAbstracts']>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue([{ ...listed, description }]);
+    const state = createTestState(
+      () => Promise.resolve(createCatalogResult([listed])),
+      undefined,
+      fetchAbstracts,
+    );
+    await vi.runAllTimersAsync();
+    expect(fetchAbstracts).not.toHaveBeenCalled();
+
+    state.setSearchAbstracts(true);
+    await vi.runAllTimersAsync();
+    expect(state.abstractsFailed()).toBe(true);
+    expect(state.abstractsPending()).toBe(false);
+
+    state.abstracts.loadAllAbstracts();
+    await vi.runAllTimersAsync();
+    expect(state.abstractsFailed()).toBe(false);
+    expect(state.filteredDiplomasCount()).toBe(1);
+
+    await state.refetchDiplomas();
+    await vi.runAllTimersAsync();
+    expect(fetchAbstracts).toHaveBeenCalledTimes(3);
+    expect(state.filteredDiplomasCount()).toBe(1);
+  });
 };
 
 const defineSearchAndSelectionTests = () => {
@@ -744,6 +780,7 @@ describe('useMentorsPageState', () => {
   });
 
   defineSearchShapeTests();
+  defineAbstractLoadingTests();
   defineSearchAndSelectionTests();
   defineCatalogRetryAndSearchAttemptTests();
   defineRefreshSearchCausalityTests();

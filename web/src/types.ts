@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 export const diplomaSchema = z.object({
   dateOfSubmission: z.string(),
-  description: z.string(),
+  // The abstract; absent when it loads apart from the list.
+  description: z.string().optional(),
   // Only doctoral dissertations have one, when it differs from the title.
   englishTitle: z.string().optional(),
   fileId: z.string().nullable(),
@@ -20,6 +21,16 @@ export const diplomaSchema = z.object({
 });
 
 export const diplomasResponseSchema = z.array(diplomaSchema);
+
+export const abstractsResponseSchema = z.array(
+  z.object({
+    dateOfSubmission: z.string(),
+    description: z.string(),
+    mentor: z.string(),
+    student: z.string(),
+    title: z.string(),
+  }),
+);
 
 export const masterThesisSchema = z.object({
   dateOfPresentation: z.string(),
@@ -58,6 +69,8 @@ export const doctoralDissertationSchema = z.object({
 export const doctoralResponseSchema = z.object({
   data: z.array(doctoralDissertationSchema),
 });
+
+export type Abstract = z.infer<typeof abstractsResponseSchema>[number];
 
 export type Diploma = z.infer<typeof diplomaSchema>;
 

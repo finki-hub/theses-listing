@@ -4,6 +4,7 @@ import type { Diploma } from '@/types';
 
 import {
   DOCTORAL_STATUS,
+  fetchDiplomaAbstracts,
   fetchDiplomas,
   fetchDoctoralDissertations,
   fetchMasterTheses,
@@ -51,6 +52,29 @@ describe('catalog API metadata', () => {
       stale: true,
       updatedAt: '2026-09-10T08:30:00.000Z',
     });
+  });
+});
+
+describe('fetchDiplomaAbstracts', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks again for the abstracts of an updated list', async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(() =>
+      Promise.resolve(Response.json([DIPLOMA])),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchDiplomaAbstracts({ listUpdatedAt: 'first', year: '2026' });
+    await fetchDiplomaAbstracts({ listUpdatedAt: 'second', year: '2026' });
+    await fetchDiplomaAbstracts({ listUpdatedAt: null });
+
+    expect(fetchMock.mock.calls.map(([url]) => new URL(url).search)).toEqual([
+      '?abstracts=2026&list=first',
+      '?abstracts=2026&list=second',
+      '',
+    ]);
   });
 });
 
